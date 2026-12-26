@@ -45,3 +45,28 @@ pub fn save(path: &Path, j: &J) -> Result<(), String> {
     let kids = dom.root().children().to_vec();
     rbx_binary::to_writer(f, &dom, &kids).map_err(|e| e.to_string())
 }
+
+fn back(v: &Variant) -> Option<J> {
+    use serde_json::json;
+    Some(match v {
+        Variant::String(s) => json!(["s", s]), Variant::Bool(b) => json!(["b", b]), Variant::Float32(f) => json!(["f", f]), Variant::Float64(f) => json!(["d", f]),
+        Variant::Int32(i) => json!(["i", i]), Variant::Int64(i) => json!(["l", i]), Variant::Enum(e) => json!(["e", e.to_u32()]),
+        Variant::Vector3(q) => json!(["v3", q.x, q.y, q.z]), Variant::Vector2(q) => json!(["v2", q.x, q.y]), Variant::Color3(c) => json!(["c3", c.r, c.g, c.b]),
+        Variant::Color3uint8(c) => json!(["c3", c.r as f32 / 255.0, c.g as f32 / 255.0, c.b as f32 / 255.0]),
+        Variant::CFrame(c) => { let (p, o) = (c.position, c.orientation); json!(["cf", p.x, p.y, p.z, o.x.x, o.x.y, o.x.z, o.y.x, o.y.y, o.y.z, o.z.x, o.z.y, o.z.z]) }
+        Variant::UDim(u) => json!(["ud", u.scale, u.offset]), Variant::UDim2(u) => json!(["u2", u.x.scale, u.x.offset, u.y.scale, u.y.offset]), Variant::NumberRange(r) => json!(["nr", r.min, r.max]),
+        Variant::NumberSequence(s) => json!(["ns", s.keypoints.iter().map(|k| json!([k.time, k.value, k.envelope])).collect::<Vec<_>>()]),
+        Variant::ColorSequence(s) => json!(["cs", s.keypoints.iter().map(|k| json!([k.time, k.color.r, k.color.g, k.color.b])).collect::<Vec<_>>()]),
+        Variant::Font(f) => json!(["font", f.family, serde_json::to_value(f.weight).ok()?, serde_json::to_value(f.style).ok()?]), Variant::Tags(t) => json!(["tags", t.iter().collect::<Vec<_>>()]),
+        Variant::Attributes(a) => json!(["attrs", a.iter().filter_map(|(k, x)| back(x).map(|y| (k.clone(), y))).collect::<serde_json::Map<_, _>>()]), Variant::ContentId(c) => json!(["cid", c.as_str()]),
+        _ => return None,
+    })
+}
+fn dump(dom: &WeakDom, id: Ref) -> J {
+    let i = dom.get_by_ref(id).unwrap(); let p: serde_json::Map<String, J> = i.properties.iter().filter_map(|(k, v)| back(v).map(|j| (k.to_string(), j))).collect();
+    serde_json::json!({"c": i.class.as_str(), "n": i.name, "p": p, "k": i.children().iter().map(|c| dump(dom, *c)).collect::<Vec<_>>()})
+}
+pub fn load(path: &Path) -> Result<J, String> {
+    let dom = rbx_binary::from_reader(std::io::BufReader::new(std::fs::File::open(path).map_err(|e| format!("{path:?}: {e}"))?)).map_err(|e| e.to_string())?;
+    Ok(J::Array(dom.root().children().iter().map(|c| dump(&dom, *c)).collect()))
+}

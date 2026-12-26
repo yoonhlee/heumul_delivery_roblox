@@ -27,6 +27,9 @@ pub fn register(lua: &Lua, h: &Table, abs: impl Fn(&str) -> PathBuf + Clone + 's
     let t = lua.create_table()?;
     let q = g.clone(); t.set("clear", lua.create_function(move |_, ()| { q.borrow_mut().c.clear(); q.borrow_mut().rev += 1; Ok(()) })?)?;
     let q = g.clone(); t.set("set", lua.create_function(move |_, (x, y, z, m, o): (i32, i32, i32, u8, f32)| { let mut g = q.borrow_mut(); g.rev += 1; g.set(x, y, z, m, o); Ok(()) })?)?;
+    // 재료·채움·물을 한꺼번에 (WriteVoxelChannels)
+    let q = g.clone(); t.set("set2", lua.create_function(move |_, (x, y, z, m, o, w): (i32, i32, i32, u8, f32, f32)| { let mut g = q.borrow_mut(); g.rev += 1; let (k, i) = at(x, y, z); let n = (N * N * N) as usize; if m == 0 && w <= 0.0 { if let Some(c) = g.c.get_mut(&k) { c.mat[i] = 0; c.occ[i] = 0; c.wat[i] = 0; } return Ok(()); }
+        let c = g.c.entry(k).or_insert_with(|| Chunk { mat: vec![0; n], occ: vec![0; n], wat: vec![0; n] }); let o8 = if m == 0 { 0 } else { (o.clamp(0.0, 1.0) * 255.0).round() as u8 }; c.mat[i] = if o8 == 0 { 0 } else { m }; c.occ[i] = o8; c.wat[i] = (w.clamp(0.0, 1.0) * 255.0).round() as u8; Ok(()) })?)?;
     let q = g.clone(); t.set("get", lua.create_function(move |_, (x, y, z): (i32, i32, i32)| { let (m, o, w) = q.borrow().get(x, y, z); Ok((m, o as f32 / 255.0, w as f32 / 255.0)) })?)?;
     // 돌아간 상자 채우기: 가운데, 세 축, 반크기 (칸 안을 4x4x4로 찍어 채움을 구한다)
     let q = g.clone(); t.set("block", lua.create_function(move |_, (c, x, y, z, hs, m): (mlua::Vector, mlua::Vector, mlua::Vector, mlua::Vector, mlua::Vector, u8)| {

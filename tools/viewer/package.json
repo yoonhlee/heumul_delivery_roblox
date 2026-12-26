@@ -1,0 +1,12 @@
+{
+  "name": "heumul-emu-viewer",
+  "private": true,
+  "type": "module",
+  "description": "로블록스 스튜디오 없이 이 게임을 돌려 보고 화면을 찍는 도구",
+  "dependencies": {
+    "@fontsource/fredoka-one": "^5.0.0",
+    "@fontsource/montserrat": "^5.0.0",
+    "@fontsource/noto-sans-kr": "^5.0.0",
+    "three": "^0.170.0"
+  }
+}

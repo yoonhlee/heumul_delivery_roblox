@@ -25,6 +25,9 @@ fn host(lua: &Lua, root: &Path) -> mlua::Result<Table> {
     h.set("log", lua.create_function(|_, s: String| { eprintln!("{s}"); Ok(()) })?)?;
     h.set("mem", lua.create_function(|lua, ()| Ok(lua.used_memory()))?)?;
     let a = abs.clone(); h.set("save_model", lua.create_function(move |_, (path, v): (String, Value)| { let j = serde_json::to_value(&v).map_err(err)?; place::save(&a(&path), &j).map_err(err) })?)?;
+    let a = abs.clone(); h.set("load_model", lua.create_function(move |lua, path: String| { let j = place::load(&a(&path)).map_err(err)?; lua.to_value_with(&j, mlua::serde::SerializeOptions::new().serialize_none_to_null(false).serialize_unit_to_null(false)) })?)?;
+    h.set("b64", lua.create_function(|_, b: mlua::Buffer| { const T: &[u8; 64] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/"; let v = b.to_vec(); let mut o = String::with_capacity(v.len() * 4 / 3 + 4);
+        for c in v.chunks(3) { let n = (c[0] as u32) << 16 | (*c.get(1).unwrap_or(&0) as u32) << 8 | *c.get(2).unwrap_or(&0) as u32; for i in 0..4 { if i <= c.len() { o.push(T[(n >> (18 - 6 * i) & 63) as usize] as char) } else { o.push('=') } } } Ok(o) })?)?;
     terrain::register(lua, &h, abs)?;
     Ok(h)
 }

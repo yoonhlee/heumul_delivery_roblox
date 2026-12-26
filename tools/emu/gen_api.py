@@ -23,4 +23,5 @@ if __name__ == '__main__':
     root = sys.argv[1]
     with ProcessPoolExecutor() as ex:
         C = dict(ex.map(cls, sorted(glob.glob(root + '/classes/*.yaml')), chunksize=16)); E = dict(ex.map(enm, sorted(glob.glob(root + '/enums/*.yaml')), chunksize=32))
+    E['FontWeight'] = dict(Thin=100, ExtraLight=200, Light=300, Regular=400, Medium=500, SemiBold=600, Bold=700, ExtraBold=800, Heavy=900)  # 문서 yaml에 빠져 있다
     json.dump({'version': open(root + '/STUDIO_VERSION').read().strip(), 'classes': C, 'enums': E}, sys.stdout, ensure_ascii=False, separators=(',', ':'))

@@ -1,4 +1,5 @@
 tools/emu/target
 node_modules
+tools/viewer/package-lock.json
 *.rbxl.lock
 /build
