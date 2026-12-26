@@ -62,7 +62,7 @@ export default function () {
   for (const p of r.prims) {
     if (p.tag === 'wh') continue; const w = V(...(p.p ?? p.pts?.[0] ?? p.q[0])).applyMatrix4(M4(p.M));
     if (p.m === 26) { const c = parseInt(p.c.slice(5), 16); towers.push([w.x, w.y, w.z, ...p.s, c].map((v) => +v.toFixed(2))); k.box(w.x, w.y, w.z, ...p.s, mix(['#191521', '#1d1826', '#16141f'][c % 3], '#4a2c58', Math.min(0.8, Math.max(0, (Math.hypot(w.x - 22, w.z + 22) - 60) / 230))), 'SmoothPlastic', { shadow: 0, keep: 1 }); continue; }
-    if (p.m === 20 && p.k === 'quad' && Math.abs(w.x) > 100) { k.box(15, ST - 0.5, -50, 330, 1, 220, '#1a1b22', 'Asphalt', { shadow: 0, keep: 1 }); continue; }
+    if (p.m === 20 && p.k === 'quad' && Math.abs(w.x) > 100) { k.box(15, ST - 0.5, -50, 330, 1, 220, '#5c5e6c', 'Asphalt', { shadow: 0, keep: 1 }); continue; }
     if (p.m === 20 && p.k === 'box' && p.p[1] > 10 && p.p[1] < 11.8) { const [x, y, z] = p.p, [a, b, d] = p.s; if (a > 200) { for (const e of [-1, 1]) k.box(e * 82, y, z, 96, b, d, '#22232b', 'Asphalt', { shadow: 0, keep: 1 }); continue; } if (z - d / 2 > -18.4 && a < 80 && Math.abs(x) < 34) continue; } // 큰길과 인도는 아래에서 다시 깐다
     if (p.k === 'box' && p.c === '#4d8f82' && p.s[0] < 0.03) { bars++; if (Math.abs(w.x) > 16 ? bars % 4 : Math.abs(w.x) > 9 ? bars % 2 : 0) continue; }
     const deck = p.m === 20 && p.k === 'box' && p.p[1] > 11 && p.p[1] < 11.8 && w.z < -17.3 && Math.abs(w.x) < 26 && p.s[0] < 20 && p.s[2] < 8 && Math.abs(p.p[1] + p.s[1] / 2 - 12) < 0.01; if (deck) { k.grp = 'Deck'; sheets.push([p.p[0] - p.s[0] / 2, p.p[0] + p.s[0] / 2, p.p[2] - p.s[2] / 2, p.p[2] + p.s[2] / 2]); }

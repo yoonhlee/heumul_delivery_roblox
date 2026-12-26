@@ -16,6 +16,7 @@ local Pause = require(script.Parent.ui.Pause)
 local Peek = require(script.Parent.view.Peek)
 local Fx = require(script.Parent.view.Fx)
 local Shop = require(script.Parent.view.Shop)
+local Life = require(script.Parent.view.Life)
 local Look, Weather = require(script.Parent.Look), require(script.Parent.Weather)
 local clamp, exp, min, max = math.clamp, math.exp, math.min, math.max
 local DT = Game.DT
@@ -193,6 +194,7 @@ function Play.start(info)
 	Look.set(info.map)
 	Peek.start(info.map)
 	Weather.set(WX[info.map])
+	Life.start(info.map, m, g.lv.L)
 	if not S.duo then
 		g:startRound()
 		Net.Ev:FireServer("round")
@@ -206,6 +208,7 @@ function Play.stop()
 	Input.enable(false)
 	Input.showTouch(false)
 	Peek.stop()
+	Life.stop()
 	Fx.stop()
 	for _, j in S.jelly do j:destroy() end
 	if S.cv then S.cv:destroy() end
@@ -380,6 +383,7 @@ function Play.frame(dt: number)
 	S.haz:render(a, sdt, g, S)
 	S.shop:render(sdt, g)
 	Fx.render(sdt, dt, S)
+	Life.step(dt)
 	W.flush()
 	-- 카메라
 	local v = camera.ViewportSize

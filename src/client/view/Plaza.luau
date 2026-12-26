@@ -8,7 +8,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Net = RS:WaitForChild("Net")
 local Mesh, Sdf, JB, Skins, Maps = require(Shared.Mesh), require(Shared.Sdf), require(Shared.JellyBody), require(Shared.Skins), require(Shared.Maps)
-local W, Fx = require(script.Parent.W), require(script.Parent.Fx)
+local W, Fx, Life = require(script.Parent.W), require(script.Parent.Fx), require(script.Parent.Life)
 local UI = require(script.Parent.Parent.ui.UI)
 local create, sin, cos, pi, clamp, abs, max, min, exp, floor = vector.create, math.sin, math.cos, math.pi, math.clamp, math.abs, math.max, math.min, math.exp, math.floor
 local hex, rnd, ns, norm, cross = Color3.fromHex, math.random, Fx.ns, vector.normalize, vector.cross
@@ -615,51 +615,6 @@ local function sway()
 		end)
 	end
 end
-local function gulls()
-	local body = forge("갈매기", function()
-		local b = Mesh.new()
-		b:tube({ create(0, 0, 0.34), create(0, 0.02, 0.24), create(0, 0.03, 0.05), create(0, 0.01, -0.2), create(0, 0, -0.42) }, { 0.02, 0.07, 0.10, 0.07, 0.03 }, 10, function(k) return if k == 0 then hex("#f2a516") else hex("#fbfbf7") end)
-		return b
-	end)
-	local wing = forge("갈매기날개", function()
-		local b = Mesh.new()
-		local N = 8
-		for i = 0, N do
-			local u = i / N
-			local x, w = u * 0.95, 0.15 * (1 - 0.75 * u ^ 1.6)
-			local z, c = 0.04 - 0.20 * u * u + 0.10 * sin(u * pi), if u > 0.82 then hex("#3a3d44") else hex("#fbfbf7"):Lerp(hex("#c9d2da"), u * 0.8)
-			for _, s in { 1, -1 } do b:v(create(x, 0.02 + 0.05 * sin(u * pi), z + w * s * 0.6), create(0, 1, 0), c) end
-		end
-		for i = 0, N - 1 do
-			local a = i * 2 + 1
-			b:quad(a, a + 1, a + 3, a + 2)
-			b:quad(a, a + 2, a + 3, a + 1)
-		end
-		return b
-	end)
-	if not body or not wing then return end
-	for i = 1, 5 do
-		local bb, l, r = body:Clone(), wing:Clone(), wing:Clone()
-		for _, p in { bb, l, r } do p.CastShadow, p.Material, p.Parent = false, Enum.Material.SmoothPlastic, root end
-		local s = 1.5
-		for _, p in { bb, l, r } do p.Size = p.Size * s end
-		local ob, ow = CFrame.new(body:GetAttribute("Off") * s), CFrame.new(wing:GetAttribute("Off") * s)
-		local R, h, sp, ph = 90 + i * 22, 62 + i * 9, 0.16 - i * 0.012, i * 2.2
-		local cx, cz = (i - 3) * 24, -30 + i * 20
-		table.insert(ticks, function(t)
-			local a = ph + t * sp * (if i % 2 == 0 then -1 else 1)
-			local dir = if i % 2 == 0 then -1 else 1
-			local pos = Vector3.new(cx + cos(a) * R, h + 5 * sin(t * 0.5 + ph), cz + sin(a) * R * 0.8)
-			local v = Vector3.new(-sin(a), 0.05 * cos(t * 0.5 + ph), cos(a) * 0.8) * dir
-			local at = CFrame.lookAt(pos, pos - v) * CFrame.Angles(0, 0, -0.32 * dir)
-			local glide = sst(-0.2, 0.5, sin(t * 0.7 + ph * 3))
-			local f = 0.18 + (0.62 * sin(t * 9 + ph)) * glide
-			W.move(bb, at * ob)
-			W.move(r, at * CFrame.new(0.16, 0.1, 0) * CFrame.Angles(0, 0, f) * ow)
-			W.move(l, at * CFrame.new(-0.16, 0.1, 0) * CFrame.Angles(0, pi, 0) * CFrame.Angles(0, 0, f) * CFrame.Angles(0, 0, 0) * ow)
-		end)
-	end
-end
 local function petals()
 	local p = W.part(root, Vector3.new(150, 1, 150), "#ffffff", nil, { t = 1, noshadow = true, cf = CFrame.new(0, 34, -10) })
 	Fx.emitter(p, { Texture = "rbxasset://textures/particles/smoke_main.dds", Enabled = true, EmissionDirection = Enum.NormalId.Bottom, Rate = 7, Lifetime = NumberRange.new(9, 12), Speed = NumberRange.new(2.5, 4), SpreadAngle = Vector2.new(25, 25), Acceleration = Vector3.new(0.5, 0, 0.3), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(-160, 160), Size = ns({ 0, 0.34, 0.1 }, { 1, 0.3 }), Squash = ns({ 0, -0.6, 0.4 }, { 0.5, 0.5, 0.4 }, { 1, -0.6, 0.4 }), Transparency = ns({ 0, 1 }, { 0.06, 0 }, { 0.92, 0 }, { 1, 1 }), Color = ColorSequence.new(hex("#ffd0de"), hex("#ffb0c8")), LightInfluence = 1 })
@@ -692,7 +647,10 @@ function Plaza.start()
 		bounces()
 		conveyor()
 		sway()
-		gulls()
+		local BIRDS = {}
+		for i = 1, 5 do BIRDS[i] = { x = (i - 3) * 24, y = 62 + i * 9, z = -30 + i * 20, r = 90 + i * 22, v = 0.16 - i * 0.012, p = i * 2.2, s = 1.5 } end
+		local fly = Life.birds(root, "gull", BIRDS)
+		if fly then table.insert(ticks, fly) end
 		petals()
 		table.insert(ticks, petStep)
 		workspace:SetAttribute("Plaza", true)

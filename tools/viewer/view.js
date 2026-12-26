@@ -34,11 +34,11 @@ const patch = (m, kind) => { m.onBeforeCompile = (s) => { s.uniforms.uNoise = { 
       ${terr ? 'if (gM == 8 && normalize(vLN).y < .62) { gM = 20; d = detail(20, uv, gH); }' : ''}
       diffuseColor.rgb *= ${terr ? 'vCol3' : 'vVc.rgb'} * d.rgb; vec2 pb = uPbr[gM]; gRough = clamp(pb.x + d.a, .03, 1.); gMetal = pb.y; gEm = vec3(0.); if (gM == 22) { gEm = diffuseColor.rgb * 1.9; diffuseColor.rgb = vec3(0.); } }`)
     .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = gRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = gMetal;')
-    .replace('#include <normal_fragment_maps>', `{ vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(gH), hy = dFdy(gH); float px = length(dpx) + length(dpy); if (px < .5) { vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); vec3 gr = sign(det) * (hx * r1 + hy * r2); normal = normalize(abs(det) * normal - gr * ${terr ? '.35' : '.12'}); } }`)
+    .replace('#include <normal_fragment_maps>', `{ vec3 dpx = dFdx(-vViewPosition), dpy = dFdy(-vViewPosition); float hx = dFdx(gH), hy = dFdy(gH); float px = length(dpx) + length(dpy); if (px < .5) { vec3 r1 = cross(dpy, normal), r2 = cross(normal, dpx); float det = dot(dpx, r1); vec3 gr = sign(det) * (hx * r1 + hy * r2); vec3 nn = abs(det) * normal - gr * ${terr ? '.35' : '.12'}; float nl = dot(nn, nn); if (nl > 1e-24) normal = nn / sqrt(nl); } }`)
     // 지붕 밑(창고 네 곳)은 하늘빛 대신 Ambient 를 받는다
     .replace('#include <lights_fragment_maps>', `#include <lights_fragment_maps>
       { vec2 og = floor(vWP.xz / 3200. + .5) * 3200.; vec3 q = vec3(vWP.x - og.x, vWP.y, vWP.z - og.y); float ind = dot(og, og) > 1. && abs(q.x) < 27. && q.y > 46. && q.y < 79. ? smoothstep(-2., 7., q.z) * (1. - step(62.5, q.z)) : 0.; irradiance = mix(irradiance, uIn, ind * .9); iblIrradiance *= 1. - ind * .85; radiance *= 1. - ind * .6; }`)
-    .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += gEm;');
+    .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += gEm;').replace('#include <opaque_fragment>', '#include <opaque_fragment>\n if (!(gl_FragColor.r + gl_FragColor.g + gl_FragColor.b >= 0.)) gl_FragColor.rgb = diffuseColor.rgb;');
   if (terr) s.uniforms.uMap = { value: m.userData.map }; }; m.customProgramCacheKey = () => kind; return m; };
 const FACE = { Front: [new V(-1, 0, 0), new V(0, 1, 0), new V(0, 0, -1)], Back: [new V(1, 0, 0), new V(0, 1, 0), new V(0, 0, 1)], Right: [new V(0, 0, -1), new V(0, 1, 0), new V(1, 0, 0)], Left: [new V(0, 0, 1), new V(0, 1, 0), new V(-1, 0, 0)], Top: [new V(1, 0, 0), new V(0, 0, -1), new V(0, 1, 0)], Bottom: [new V(1, 0, 0), new V(0, 0, 1), new V(0, -1, 0)] };
 class World { // 부품 묶음 (본 화면과 ViewportFrame 이 함께 쓴다)
