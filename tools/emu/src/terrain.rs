@@ -66,7 +66,7 @@ pub fn register(lua: &Lua, h: &Table, abs: impl Fn(&str) -> PathBuf + Clone + 's
                     let q = match e { 0 => [ix(x, y - 1, z - 1), ix(x, y, z - 1), ix(x, y, z), ix(x, y - 1, z)], 1 => [ix(x - 1, y, z - 1), ix(x - 1, y, z), ix(x, y, z), ix(x, y, z - 1)], _ => [ix(x - 1, y - 1, z), ix(x, y - 1, z), ix(x, y, z), ix(x - 1, y, z)] }.map(|i| id[i]); if q.contains(&u32::MAX) { continue; }
                     if a { t.push([q[0], q[1], q[2]]); t.push([q[0], q[2], q[3]]); } else { t.push([q[0], q[2], q[1]]); t.push([q[0], q[3], q[2]]); } } } } }
             if water { // 땅에 파묻힌 물 옆면은 버리고 수면만 남긴다
-                t.retain(|k| { let n = k.iter().map(|i| v[*i as usize][4]).sum::<f32>() / 3.0; n > 0.2 }); }
+                t.retain(|k| { let n = k.iter().map(|i| v[*i as usize][4]).sum::<f32>() / 3.0; n > 0.2 && k.iter().all(|i| v[*i as usize][6] == 1.0) }); }
             parts.push((v, t));
         }
         for (v, t) in &parts { out.extend((v.len() as u32).to_le_bytes()); out.extend((t.len() as u32).to_le_bytes()); }
