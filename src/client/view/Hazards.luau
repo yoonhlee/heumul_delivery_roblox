@@ -512,66 +512,125 @@ function KIND.swing(h, m)
 	return self
 end
 
--- ── 쏟아지는 모래 ──
+-- ── 쏟아지는 모래 ── 골이 진 모래 줄기. 위아래로 같은 무늬가 되풀이되어 한 주기씩 미끄러뜨리면 끝없이 흐른다
+local SAND = {}
+local function stream(key, len, per, hw, dep, seed, c1, c2)
+	if SAND[key] == nil then
+		local b, R = Mesh.new(), Random.new(seed)
+		local A, Y = 46, math.ceil((len + per) / (per / 9))
+		local sh = {}
+		for i = 1, 7 do sh[i] = { R:NextInteger(2, 13), R:NextNumber() * 6.28, R:NextInteger(1, 3), R:NextNumber() * 6.28 } end
+		local a, c = hex(c1), hex(c2)
+		local pos, lum = {}, {}
+		for j = 0, Y do
+			local y = -j * per / 9
+			for i = 0, A - 1 do
+				local t = i / A * pi * 2
+				local k = 0
+				for q, f in sh do k += sin(t * f[1] + f[2] + 0.9 * sin(y / per * pi * 2 * f[3] + f[4] + t * 2)) * (if q < 4 then 0.13 else 0.08) end
+				local x, z = cos(t), sin(t)
+				z = math.sign(z) * abs(z) ^ 0.7
+				pos[j * A + i] = create(x * dep * (1 + k * 1.7), y, z * hw * (1 + k * 0.28))
+				lum[j * A + i] = k
+			end
+		end
+		for j = 0, Y do
+			for i = 0, A - 1 do
+				local u, v = pos[j * A + (i + 1) % A] - pos[j * A + (i - 1) % A], pos[min(Y, j + 1) * A + i] - pos[max(0, j - 1) * A + i]
+				b:v(pos[j * A + i], vector.normalize(vector.cross(u, v)), a:Lerp(c, sst(-0.3, 0.34, lum[j * A + i])))
+			end
+		end
+		for j = 0, Y - 1 do
+			for i = 0, A - 1 do
+				local p, q = j * A + i + 1, j * A + (i + 1) % A + 1
+				b:quad(p, q, q + A, p + A)
+			end
+		end
+		SAND[key] = b:bake("Sand") or false
+	end
+	return SAND[key]
+end
+-- 바닥을 덮고 흘러 나가는 모래
+local function flow(hw)
+	local key = "flow" .. hw
+	if SAND[key] == nil then
+		local b, N = Mesh.new(), require(Shared.Noise)
+		local X, Z, per, L = 44, 26, 0.9, 4.4
+		local function H(x, z)
+			local e = abs(z) / (hw * (1 + 0.10 * sin(x / per * pi * 2) + 0.06 * sin(z * 5 + x / per * pi * 4)))
+			return 0.10 * (1 - e * e) + 0.022 * sin(x / per * pi * 2 + 2.2 * sin(z * 2.6) + z * 1.3) * (1 - e) + 0.012 * sin(x / per * pi * 4 + z * 7)
+		end
+		local a, c = hex("#d59a62"), hex("#f4c88f")
+		for j = 0, X do
+			for i = 0, Z do
+				local x, z = -j / X * L, (i / Z * 2 - 1) * hw * 1.12
+				local h, e = H(x, z), 0.02
+				b:v(create(x, h, z), vector.normalize(create((H(x - e, z) - H(x + e, z)) / (2 * e), 1, (H(x, z - e) - H(x, z + e)) / (2 * e))), a:Lerp(c, clamp(0.5 + (h - 0.05) * 7 + (N.fbm(z * 6, 3, 2) - 0.5) * 0.8, 0, 1)))
+			end
+		end
+		for j = 0, X - 1 do
+			for i = 0, Z - 1 do
+				local p = j * (Z + 1) + i + 1
+				b:quad(p, p + Z + 1, p + Z + 2, p + 1)
+				b:quad(p, p + 1, p + Z + 2, p + Z + 1)
+			end
+		end
+		SAND[key] = b:bake("SandFlow") or false
+	end
+	return SAND[key]
+end
 function KIND.falls(h, m)
 	local self, L = {}, {}
 	for i, it in h.items do
 		local o, w = it.home, it.hz
-		local function att(x, y, z, cf)
-			local a = Instance.new("Attachment")
-			a.CFrame = CFrame.new((o.x + x) * 4, (o.y + y) * 4, (o.z + (z or 0)) * 4) * (cf or CFrame.identity)
-			return a
+		local U = {}
+		-- at: 줄기가 시작하는 자리(축은 -Y가 흐르는 쪽), per: 무늬 주기(m), sp: 빠르기(m/s)
+		local function add(mesh, at, per, sp, t, axis, wide)
+			if not mesh then return end
+			local p = mesh:Clone()
+			p.Material, p.Transparency, p.CastShadow, p.Parent = Enum.Material.Sand, t, t == 0, m
+			table.insert(U, { p = p, at = at, per = per * 4, sp = sp * 4, t = t, axis = axis, size = p.Size, off = p:GetAttribute("Off"), wide = wide })
 		end
-		local anchor = W.part(m, Vector3.one, "#ffffff", nil, { t = 1, noshadow = true, cf = CFrame.new(W.O) })
-		-- 넓은 막 세 겹이 다른 빠르기로 흘러내린다
-		local beams = {}
-		local function beam(p0, p1, w0, w1, sp, len, c, t0, t1, curve)
-			local a, b = p0, p1
-			a.Parent, b.Parent = anchor, anchor
-			local q = Instance.new("Beam")
-			q.Attachment0, q.Attachment1, q.Width0, q.Width1 = a, b, w0, w1
-			q.Texture, q.TextureMode, q.TextureLength, q.TextureSpeed = Fx.SMOKE, Enum.TextureMode.Wrap, len, sp
-			q.Color, q.LightInfluence, q.Segments = ColorSequence.new(hex(c)), 1, 14
-			q.CurveSize0, q.CurveSize1 = curve or 0, 0
-			q:SetAttribute("T0", t0)
-			q:SetAttribute("T1", t1)
-			q.Transparency, q.Enabled = NumberSequence.new(1), false
-			q.Parent = anchor
-			table.insert(beams, q)
-		end
-		local DOWN = CFrame.Angles(0, 0, -pi / 2) * CFrame.Angles(pi / 2, 0, 0)
-		for k, q in { { "#d99a5c", 1.0, 2.1, 9, 0.12 }, { "#f0b878", 0.72, 2.7, 6, 0.2 }, { "#ffd29a", 0.4, 3.3, 4.5, 0.3 } } do
-			beam(att(2.95 - k * 0.1, 8.05, (k - 2) * 0.12, DOWN), att(1.6 - k * 0.12, 0.05, (k - 2) * 0.2, DOWN), w * 8 * q[2] * 0.78, w * 8 * q[2] * 1.15, q[3], q[4], q[1], q[5], q[5] + 0.1)
-		end
-		local FLAT = CFrame.Angles(0, pi, 0) * CFrame.Angles(pi / 2, 0, 0)
-		beam(att(1.9, 0.10, 0, FLAT), att(-2.25, 0.08, 0, FLAT), w * 8.6, w * 10, 1.1, 10, "#e2a468", 0.25, 0.3)
-		beam(att(1.4, 0.13, 0, FLAT), att(-2.25, 0.11, 0, FLAT), w * 5, w * 6.4, 1.6, 6, "#ffd09a", 0.4, 0.5)
-		beam(att(-2.25, 0.08, 0, FLAT), att(-3.1, -7, 0, DOWN), w * 10, w * 7, 1.4, 11, "#e2a468", 0.3, 0.95, 2.4)
+		local lean = CFrame.Angles(0, 0, -0.155)
+		task.spawn(function()
+			add(stream("core", 8.1, 1.6, w * 0.74, 0.17, 5, "#c98a52", "#f3c78e"), AT(o.x + 2.92, o.y + 8.1 + 1.6, o.z) * lean, 1.6, 9, 0, -Vector3.yAxis, 1)
+			add(stream("veil", 8.1, 2.1, w * 0.92, 0.30, 8, "#e0a468", "#ffdcae"), AT(o.x + 3.0, o.y + 8.1 + 2.1, o.z) * lean, 2.1, 7.2, 0.62, -Vector3.yAxis, 1)
+			add(stream("spill", 7, 0.7, w * 1.02, 0.14, 11, "#c08048", "#ecbd84"), AT(o.x - 2.36, o.y + 0.06, o.z) * CFrame.Angles(0, 0, -0.07), 0.7, 7.5, 0, -Vector3.yAxis, 1)
+			add(flow(w * 0.98), AT(o.x + 1.95, o.y + 0.0, o.z), 0.9, 3.4, 0, -Vector3.xAxis, 1)
+		end)
 		local top = W.part(m, Vector3.new(1.6, 1, w * 6.4), "#ffffff", nil, { t = 1, noshadow = true, cf = AT(o.x + 2.85, o.y + 8, o.z) })
 		local grains = Fx.emitter(top, { EmissionDirection = Enum.NormalId.Bottom, Enabled = true, Rate = 0, Lifetime = NumberRange.new(1.15, 1.35), Speed = NumberRange.new(2, 5), Acceleration = Vector3.new(-4.5, -34, 0), Orientation = Enum.ParticleOrientation.VelocityParallel, Squash = ns({ 0, 0.6 }, { 1, 1.8 }), Size = ns({ 0, 1.3, 0.4 }, { 1, 2.2, 0.6 }), Transparency = ns({ 0, 0.5 }, { 0.1, 0.1 }, { 0.9, 0.3 }, { 1, 1 }), Color = ColorSequence.new(hex("#f2bd80"), hex("#d9965a")), LightInfluence = 1 })
-		local bot = W.part(m, Vector3.new(3.4, 0.5, w * 7.6), "#ffffff", nil, { t = 1, noshadow = true, cf = AT(o.x + 1.3, o.y + 0.2, o.z) })
+		local bot = W.part(m, Vector3.new(3.4, 0.5, w * 7.6), "#ffffff", nil, { t = 1, noshadow = true, cf = AT(o.x + 1.5, o.y + 0.2, o.z) })
 		local dust = Fx.emitter(bot, { EmissionDirection = Enum.NormalId.Top, Enabled = true, Rate = 0, Lifetime = NumberRange.new(0.8, 1.4), Speed = NumberRange.new(3, 9), SpreadAngle = Vector2.new(60, 60), Drag = 1.8, Rotation = NumberRange.new(0, 360), Size = ns({ 0, 1.2 }, { 1, 5, 1 }), Transparency = ns({ 0, 0.55 }, { 1, 1 }), Color = ColorSequence.new(hex("#f6c48c")), LightInfluence = 1 })
-		L[i] = { it = it, beams = beams, grains = grains, dust = dust, p = 0, c = 0, wn = 0 }
+		L[i] = { it = it, U = U, grains = grains, dust = dust, p = 0, c = 0, wn = 0 }
 	end
 	function self.tick()
 		for _, o in L do
 			o.p, o.c, o.wn = o.c, o.it.k, o.it.warn
-			if o.wn > 0 and rnd() < 0.5 then Fx.bit(o.it.home + create(2.6, 7.2, (rnd() - 0.5) * 1.4 * o.it.hz), create(-0.5 - rnd(), 0, (rnd() - 0.5) * 0.4), Vector3.one * (0.2 + rnd() * 0.3), "#b8744a", { g = 12, drag = 0.1, life = 1.4, w = 6, floor = o.it.home.y + 0.05 }) end
+			if o.wn > 0 and rnd() < 0.5 then Fx.bit(o.it.home + create(2.3, 7.2, (rnd() - 0.5) * 1.4 * o.it.hz), create(-0.5 - rnd(), 0, (rnd() - 0.5) * 0.4), Vector3.new(0.2 + rnd() * 0.3, 0.15 + rnd() * 0.2, 0.2 + rnd() * 0.3), if rnd() < 0.5 then "#b8744a" else "#d99a62", { wedge = true, mat = "Sandstone", g = 12, drag = 0.1, life = 1.4, w = 6, floor = o.it.home.y + 0.05 }) end
 		end
 	end
-	function self.render(al)
+	function self.render(al, t)
 		for _, o in L do
-			local k = max(mix(o.p, o.c, al), o.wn * 0.18)
-			local q = floor(k * 12 + 0.5)
-			if q ~= o.q then
-				o.q = q
-				local f = q / 12
-				for _, b in o.beams do
-					b.Enabled = f > 0
-					local a, c = b:GetAttribute("T0"), b:GetAttribute("T1")
-					b.Transparency = ns({ 0, 1 - (1 - a) * f * 0.6 }, { 0.12, 1 - (1 - a) * f }, { 0.85, 1 - (1 - (a + c) / 2) * f }, { 1, 1 - (1 - c) * f })
+			local k = clamp(mix(o.p, o.c, al), 0, 1)
+			local f = max(k, o.wn * 0.16)
+			for q, u in o.U do
+				local g = if q >= 3 then k else f -- 넘쳐 흐르는 것은 제대로 쏟아질 때만
+				if g < 0.02 then
+					if u.on ~= false then u.on = false W.move(u.p, CFrame.new(0, -500, 0)) end
+					continue
 				end
-				o.grains.Rate, o.dust.Rate = 130 * f, if o.c > 0.3 then 34 else 5 * f
+				u.on = true
+				local z = 0.12 + 0.88 * g
+				local sz = Vector3.new(u.size.X * (if q == 4 then 1 else 0.35 + 0.65 * g), u.size.Y * (if q == 4 then g else 1), u.size.Z * z)
+				if u.gz ~= z then u.gz = z u.p.Size = sz end
+				local r = sz / u.size
+				W.move(u.p, u.at * CFrame.new(u.axis * ((t * u.sp) % u.per)) * CFrame.new(u.off * r))
+			end
+			local e = floor(f * 12 + 0.5)
+			if e ~= o.e then
+				o.e = e
+				o.grains.Rate, o.dust.Rate = 60 * f, if o.c > 0.3 then 34 else 5 * f
 			end
 		end
 	end
@@ -673,29 +732,62 @@ function KIND.stomp(h, m)
 	return self
 end
 
--- ── 모래 회오리 ── 감아 도는 흙 띠 두 겹과 먼지
-local function funnel(seed, turns, n, r0, color)
-	local b = Mesh.new()
-	local R = Random.new(seed)
-	for k = 0, n - 1 do
-		local a0, w, tp = k / n * pi * 2 + R:NextNumber() * 0.5, 0.30 + R:NextNumber() * 0.22, turns * (0.85 + R:NextNumber() * 0.4)
-		local h0, h1 = R:NextNumber() * 0.12, 0.72 + R:NextNumber() * 0.28
-		local last
-		local S = 30
-		for i = 0, S do
+-- ── 모래 회오리 ── 골이 나선으로 감긴 흙먼지 기둥. 겉에는 떨어져 나온 먼지 띠가 돈다
+local function profile(h) return 0.30 + 0.42 * h + 0.80 * h * h * h end
+local function shaft(r0, c1, c2, c3)
+	local b, N = Mesh.new(), require(Shared.Noise)
+	local A, Y = 44, 46
+	local P, D = {}, {}
+	for j = 0, Y do
+		local h = j / Y
+		for i = 0, A - 1 do
+			local a = i / A * pi * 2
+			-- 굵기가 다른 세 가닥이 위로 갈수록 느슨하게 감긴다
+			local s = a + 9.5 * h - 3.2 * h * h
+			local k = 0.55 * abs(sin(s * 1.5)) ^ 0.7 + 0.30 * abs(sin(s * 2.5 + h * 7 + 1)) ^ 0.8 + 0.30 * N.fbm(cos(s) * 1.6 + 5, sin(s) * 1.6 + h * 5, 3)
+			local r = r0 * profile(h) * (0.66 + 0.42 * k) * (0.5 + 0.5 * sst(-0.02, 0.10, h) + 0.45 * (1 - sst(0, 0.09, h)))
+			D[j * A + i] = k
+			P[j * A + i] = create(cos(a) * r, h * 5.4 + (if j == Y then (k - 0.6) * 0.8 else 0), sin(a) * r)
+		end
+	end
+	for j = 0, Y do
+		for i = 0, A - 1 do
+			local k, h = D[j * A + i], j / Y
+			local u, v = P[j * A + (i + 1) % A] - P[j * A + (i - 1) % A], P[min(Y, j + 1) * A + i] - P[max(0, j - 1) * A + i]
+			local c = c1:Lerp(c2, sst(0.45, 0.95, k)):Lerp(c3, sst(0.8, 1.15, k) * 0.8)
+			b:v(P[j * A + i], vector.normalize(vector.cross(v, u)), c:Lerp(c2, h * 0.3))
+		end
+	end
+	for j = 0, Y - 1 do
+		for i = 0, A - 1 do
+			local p, q, r, t = j * A + i + 1, j * A + (i + 1) % A + 1, (j + 1) * A + i + 1, (j + 1) * A + (i + 1) % A + 1
+			b:quad(p, r, t, q)
+			if j > Y * 0.6 then b:quad(p, q, t, r) end -- 위쪽 아가리는 안쪽도 보인다
+		end
+	end
+	return b
+end
+local function wisps(r0, n, c1, c2)
+	local b, R = Mesh.new(), Random.new(23)
+	for k = 1, n do
+		local a0, h0, len, up, wd, out = R:NextNumber() * 6.28, 0.04 + 0.92 * (k / n) ^ 0.8, R:NextNumber(0.9, 2.0), R:NextNumber(0.02, 0.10), R:NextNumber(0.16, 0.42), R:NextNumber(1.02, 1.38)
+		local ring, S = {}, 12
+		for i = 0, S do -- 양 끝이 뾰족한 통통한 먼지 가닥
 			local u = i / S
-			local y = h0 + (h1 - h0) * u
-			local pf = 0.30 + 0.42 * y + 0.80 * y * y * y
-			local r, a = r0 * pf, a0 - u * tp * pi * 2
-			local d, wd = create(cos(a), 0, sin(a)), w * sin(pi * min(1, u * 1.02)) ^ 0.6 * (0.5 + 0.9 * y)
-			local p = d * r + create(0, y * 5.4, 0)
-			local c = color(y, R:NextNumber())
-			local i1, i2 = b:v(p + create(0, wd * 0.5, 0) + d * (wd * 0.16), vector.normalize(d + create(0, 0.4, 0)), c), b:v(p - create(0, wd * 0.5, 0), vector.normalize(d - create(0, 0.2, 0)), c:Lerp(Color3.new(0.45, 0.2, 0.1), 0.25))
-			if last then
-				b:quad(last[1], i1, i2, last[2])
-				b:quad(last[2], i2, i1, last[1])
+			local h = clamp(h0 + up * u, 0, 1)
+			local a, r = a0 - u * len, r0 * profile(h) * out
+			local d = create(cos(a), 0, sin(a))
+			local w = wd * (0.5 + 0.8 * h) * sin(pi * (0.02 + 0.96 * u)) ^ 0.8
+			local c, cc = d * r + create(0, h * 5.4, 0), c1:Lerp(c2, R:NextNumber())
+			ring[i] = {}
+			for q = 0, 5 do
+				local e = q / 6 * pi * 2
+				local o = create(0, 1, 0) * (cos(e) * w * 0.5) + d * (sin(e) * w * 0.34)
+				ring[i][q] = b:v(c + o, vector.normalize(o + create(0, 1e-4, 0)), cc)
 			end
-			last = { i1, i2 }
+		end
+		for i = 0, S - 1 do
+			for q = 0, 5 do b:quad(ring[i][q], ring[i][(q + 1) % 6], ring[i + 1][(q + 1) % 6], ring[i + 1][q]) end
 		end
 	end
 	return b
@@ -707,29 +799,29 @@ function KIND.twist(h, m)
 		local g = Instance.new("Model")
 		g.Parent = m
 		local lay = {}
-		for k, q in { { 11, 1.5, 9, 1.0, "#c9804c", "#f0ba80", 0.1 }, { 23, 1.15, 8, 1.22, "#e2a468", "#ffdcae", 0.42 } } do
+		for k, q in { { "#94573a", "#d6a074", 0.12 }, { "#e6b387", "#f9dcb8", 0.45 } } do
 			local P = setmetatable({ parts = {}, offs = {}, base = {}, m = g, cf = CFrame.identity }, Prop)
 			lay[k] = P
 			task.spawn(function()
 				if fun[k] == nil then
-					local a, b = hex(q[5]), hex(q[6])
-					fun[k] = funnel(q[1], q[2], q[3], c.r * q[4], function(y, r) return a:Lerp(b, clamp(y * 0.8 + r * 0.3, 0, 1)) end):bake("Funnel") or false
+					local a, b = hex(q[1]), hex(q[2])
+					fun[k] = (if k == 1 then shaft(c.r, a, b, hex("#f2cda4")) else wisps(c.r, 30, a, b)):bake("Funnel") or false
 				end
 				if fun[k] then
 					local p = fun[k]:Clone()
-					p.Material, p.Transparency, p.CastShadow = Enum.Material.Sand, q[7], k == 1
+					p.Material, p.Transparency, p.CastShadow = Enum.Material.Sand, q[3], k == 1
 					P:add(p, CFrame.new(p:GetAttribute("Off")))
 				else
 					for j = 0, 8 do
 						local y = j / 8
-						local r = c.r * (0.30 + 0.42 * y + 0.80 * y * y * y) * q[4]
-						P:add(W.part(nil, Vector3.new(1.3, r * 8, r * 7), q[if j % 2 == 0 then 5 else 6], "Sand", { shape = "Cylinder", t = 0.35 + 0.05 * j }), CFrame.new(sin(j) * 0.4, y * 21, cos(j) * 0.4) * CFrame.Angles(0, j, pi / 2 + 0.12))
+						local r = c.r * profile(y) * (if k == 1 then 1 else 1.2)
+						P:add(W.part(nil, Vector3.new(1.3, r * 8, r * 7), q[if j % 2 == 0 then 1 else 2], "Sand", { shape = "Cylinder", t = if k == 1 then 0.12 else 0.6 }), CFrame.new(sin(j) * 0.4, y * 21, cos(j) * 0.4) * CFrame.Angles(0, j, pi / 2 + 0.12))
 					end
 				end
 			end)
 		end
 		local base = W.part(g, Vector3.new(c.r * 8, 0.4, c.r * 8), "#ffffff", nil, { t = 1, noshadow = true })
-		local skirt = Fx.emitter(base, { EmissionDirection = Enum.NormalId.Top, Enabled = true, Rate = 34, Lifetime = NumberRange.new(0.6, 1.1), Speed = NumberRange.new(2, 6), SpreadAngle = Vector2.new(70, 70), Drag = 1.4, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(120, 260), Size = ns({ 0, 1.6 }, { 1, 4.6, 1 }), Transparency = ns({ 0, 0.55 }, { 1, 1 }), Color = ColorSequence.new(hex("#f0b478")), LightInfluence = 1 })
+		local skirt = Fx.emitter(base, { EmissionDirection = Enum.NormalId.Top, Enabled = true, Rate = 60, Lifetime = NumberRange.new(0.6, 1.2), Speed = NumberRange.new(2, 7), SpreadAngle = Vector2.new(78, 78), Drag = 1.4, Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(120, 260), Size = ns({ 0, 1.6 }, { 1, 4.6, 1 }), Transparency = ns({ 0, 0.55 }, { 1, 1 }), Color = ColorSequence.new(hex("#f0b478")), LightInfluence = 1 })
 		local up = Fx.emitter(base, { EmissionDirection = Enum.NormalId.Top, Enabled = true, Rate = 26, Lifetime = NumberRange.new(0.9, 1.3), Speed = NumberRange.new(14, 22), SpreadAngle = Vector2.new(14, 14), Rotation = NumberRange.new(0, 360), RotSpeed = NumberRange.new(200, 360), Size = ns({ 0, 1.8 }, { 1, 7, 1.5 }), Transparency = ns({ 0, 0.8 }, { 0.3, 0.62 }, { 1, 1 }), Color = ColorSequence.new(hex("#e8a468"), hex("#ffdcb0")), LightInfluence = 1 })
 
 		local sh = W.part(g, Vector3.new(0.05, c.r * 13, c.r * 13), "#8a4a26", nil, { shape = "Cylinder", t = 0.72, noshadow = true })

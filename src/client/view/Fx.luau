@@ -64,7 +64,7 @@ function Fx.bit(p: vector, v: vector, size: Vector3, color, o)
 	if #bits >= MAX or not bm then return end
 	local q = table.remove(free)
 	if not q then q = W.part(bm, size, "#ffffff", nil, { noshadow = true }) end
-	q.Size, q.Color, q.Material, q.Transparency, q.Shape = size, if typeof(color) == "Color3" then color else hex(color), Enum.Material[o.mat or "SmoothPlastic"], o.t or 0, if o.ball then Enum.PartType.Ball else Enum.PartType.Block
+	q.Size, q.Color, q.Material, q.Transparency, q.Shape = size, if typeof(color) == "Color3" then color else hex(color), Enum.Material[o.mat or "SmoothPlastic"], o.t or 0, if o.ball then Enum.PartType.Ball elseif o.wedge then Enum.PartType.Wedge else Enum.PartType.Block
 	table.insert(bits, { p = q, at = p, v = v, g = o.g or 13, drag = o.drag or 0.3, life = o.life or 1, t = 0, w = o.w or 8, r = math.random() * 6, ax = CFrame.Angles(math.random() * 6, math.random() * 6, 0), wob = o.wob or 0, floor = o.floor or -99, size = size })
 end
 local function stepBits(dt)
