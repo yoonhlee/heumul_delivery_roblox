@@ -2,7 +2,7 @@
 -- 배달 신청서: 동네와 매운맛을 고르고 떠난다. 혼자·둘이 함께 쓴다.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Maps, Lines = require(Shared.Maps), require(Shared.Lines)
-local UI = require(script.Parent.UI)
+local UI, Diorama = require(script.Parent.UI), require(script.Parent.Diorama)
 local new, V2, U2, hex = UI.new, Vector2.new, UDim2.new, Color3.fromHex
 local Panel = {}
 Panel.__index = Panel
@@ -30,6 +30,7 @@ function Panel.new(on)
 		local c = new("TextButton", { Name = "M_" .. m.id, LayoutOrder = i, Size = UDim2.fromOffset(194, 172), BackgroundColor3 = Color3.new(1, 1, 1), Parent = row }, { UI.round(14) })
 		local b = UI.border(c, 3, UI.DEEP)
 		local pic = new("Frame", { Name = "Pic", Position = UDim2.fromOffset(8, 8), Size = U2(1, -16, 0, 102), BackgroundColor3 = hex(m.sky), ClipsDescendants = true, Parent = c }, { UI.round(9) })
+		local look = Diorama.fill(pic, m.id)
 		UI.disp(m.name, 22, { Position = UDim2.fromOffset(11, 113), Parent = c })
 		local dots = new("Frame", { Position = UDim2.fromOffset(11, 143), AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 1, Parent = c }, { UI.list("Horizontal", 5) })
 		local d = {}
@@ -43,7 +44,7 @@ function Panel.new(on)
 		new("Frame", { AnchorPoint = V2(0.5, 0.5), Position = U2(0.5, -7, 0.5, 4), Size = UDim2.fromOffset(15, 6), Rotation = 45, BackgroundColor3 = UI.CREAM, Parent = mark }, { UI.round(3) })
 		new("Frame", { AnchorPoint = V2(0.5, 0.5), Position = U2(0.5, 5, 0.5, -1), Size = UDim2.fromOffset(27, 6), Rotation = -48, BackgroundColor3 = UI.CREAM, Parent = mark }, { UI.round(3) })
 		UI.press(c, function() self:pick(m.id, nil) end)
-		self.cards[m.id] = { b = c, line = b, pic = pic, dots = d, mark = mark }
+		self.cards[m.id] = { b = c, line = b, pic = pic, dots = d, mark = mark, look = look, t = 0 }
 	end
 	local hr = new("Frame", { Name = "Heat", Size = U2(1, 0, 0, 54), BackgroundColor3 = hex("#efe2c6"), LayoutOrder = 3, Parent = box }, { UI.round(16), UI.list("Horizontal", 0) })
 	for i, d in Maps.DIFFS do
@@ -84,6 +85,13 @@ function Panel:pick(map, diff, quiet)
 	local r = self.rec and self.rec[self.map .. self.diff]
 	self.line.Text = Maps.DIFFS[self.diff].line .. (if r and r.n > 0 then `   ·   내 기록 {string.rep("★", r.s)} {Lines.mmss(r.t)}, {r.n}번 배달` else "")
 	if not quiet then self.on("pick", self.map, self.diff) end
+end
+-- 고른 동네의 모형만 천천히 둘러본다
+function Panel:frame(dt)
+	if not self.g.Enabled then return end
+	local c = self.cards[self.map]
+	c.t += dt * 0.7
+	c.look(c.t)
 end
 function Panel:records(rec)
 	self.rec = rec

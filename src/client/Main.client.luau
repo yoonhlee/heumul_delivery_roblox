@@ -74,4 +74,5 @@ task.spawn(function()
 end)
 RunService:BindToRenderStep("Heumul", Enum.RenderPriority.Camera.Value + 1, function(dt)
 	if Play.on then Play.frame(dt) else Hub.frame() Plaza.frame(dt) end
+	Hub.panel:frame(dt)
 end)
