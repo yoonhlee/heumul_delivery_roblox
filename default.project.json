@@ -4,24 +4,69 @@
     "$className": "DataModel",
     "Workspace": {
       "$className": "Workspace",
-      "$properties": { "StreamingEnabled": true, "Gravity": 196.2 }
+      "$properties": {
+        "StreamingEnabled": true,
+        "Gravity": 196.2,
+        "StreamingMinRadius": 256,
+        "StreamingTargetRadius": 1024
+      },
+      "World": {
+        "$className": "Folder",
+        "Lobby": {
+          "$path": "src/world/Lobby.rbxm"
+        },
+        "hill": {
+          "$path": "src/world/hill.rbxm"
+        },
+        "snow": {
+          "$path": "src/world/snow.rbxm"
+        },
+        "neon": {
+          "$path": "src/world/neon.rbxm"
+        },
+        "canyon": {
+          "$path": "src/world/canyon.rbxm"
+        }
+      }
     },
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
-      "Shared": { "$path": "src/shared" }
+      "Shared": {
+        "$path": "src/shared"
+      },
+      "Net": {
+        "$className": "Folder",
+        "Ev": {
+          "$className": "RemoteEvent"
+        },
+        "Fast": {
+          "$className": "UnreliableRemoteEvent"
+        },
+        "Ask": {
+          "$className": "RemoteFunction"
+        }
+      }
     },
     "ServerScriptService": {
       "$className": "ServerScriptService",
-      "Server": { "$path": "src/server" }
+      "Server": {
+        "$path": "src/server"
+      }
     },
     "StarterPlayer": {
       "$className": "StarterPlayer",
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
-        "Client": { "$path": "src/client" }
+        "Client": {
+          "$path": "src/client"
+        }
       }
     },
-    "Lighting": { "$className": "Lighting" },
-    "SoundService": { "$className": "SoundService" }
+    "Lighting": {
+      "$className": "Lighting"
+    },
+    "SoundService": {
+      "$className": "SoundService"
+    }
   }
 }

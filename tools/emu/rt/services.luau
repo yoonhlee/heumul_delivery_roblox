@@ -27,6 +27,7 @@ return function(T, I, sched, geo)
 	DEF.TextBox.ClearTextOnFocus = true
 	DEF.ImageLabel = { ImageColor3 = C3.new(1, 1, 1), ScaleType = Enum.ScaleType.Stretch }
 	DEF.ImageButton = DEF.ImageLabel
+	DEF.SpawnLocation = { Enabled = true, Neutral = true, Duration = 10, AllowTeamChangeOnTouch = false }
 	DEF.LayerCollector = { Enabled = true, ResetOnSpawn = true, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }
 	DEF.ScreenGui = { DisplayOrder = 0, ScreenInsets = Enum.ScreenInsets.CoreUISafeInsets }
 	DEF.SurfaceGui = { PixelsPerStud = 50, SizingMode = Enum.SurfaceGuiSizingMode.FixedSize, CanvasSize = V2.new(800, 600), Brightness = 1, LightInfluence = 0, Face = Enum.NormalId.Front, MaxDistance = 0, Active = true }

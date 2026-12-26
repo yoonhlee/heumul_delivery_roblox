@@ -78,7 +78,8 @@ function Game:startRound(retry: boolean?)
 		local s = if i == 1 then 1 else -1
 		p:teleport(if retry then { x = 2.4 * s, y = 12, z = 7, yaw = math.pi + 0.6 * s } else SPAWN[if #self.players == 1 or i == self.puller then 1 else 2])
 	end
-	if retry and self.combo then
+	self.again = retry and self.combo ~= nil
+	if self.again then
 		self:_reveal()
 	else
 		self.combo = nil
@@ -416,20 +417,20 @@ function Game:_impact(dv: number, dir: vector?, at: vector?)
 	local held = self.holders > 0
 	if held then tough += 0.75 end
 	local over, dmg = dv - tough, 0
-	if over > 0 and not safe then
+	if over > 0 and not safe and not self.follow then
 		dmg = min(17 * cg.frag * (if held then 0.62 else 1) * over ^ 1.12 * self.diff.dmg, 52 + (if cg.adj == "fragile" then 9 * cg.s else 0))
 	end
 	self:emit({ t = "hit", v = dv, pos = pos, dir = dir, dmg = dmg })
 	if dmg > 0.8 then
 		local was = self.hp
 		self.hp = max(0, was - dmg)
-		self:emit({ t = "crack", dmg = dmg, hp = self.hp, was = was, pos = pos, dir = dir })
+		self:emit({ t = "crack", dmg = dmg, hp = self.hp, was = was, pos = pos, dir = dir or UP })
 		if self.hp <= 0 then self:_fail("break", pos) end
 	end
 end
 
 function Game:_fail(kind: string, pos: vector?)
-	if self.phase ~= "carry" then return end
+	if self.phase ~= "carry" or self.follow then return end
 	local holding = {}
 	for _, p in self.players do
 		if p.grips then table.insert(holding, p.idx) end
@@ -442,7 +443,86 @@ function Game:_fail(kind: string, pos: vector?)
 	if kind == "break" then self.clearSoon = true end
 end
 
+-- 서버가 판정한 일을 뒤따라 적용한다 (둘이 할 때 클라이언트 쪽). f = 서버에서 일어난 틱
+local SIDE = { ready = true, lever = true, reveal = true, go = true, crack = true, fail = true, success = true, receipt = true, rescue = true, leave = true }
+local function ids(c) return if c then { c.adv.id, c.adj.id, c.noun.id } else nil end
+-- 서버 쪽: 줄로 보낼 수 있는 꼴로 바꾼다 (보낼 일이 아니면 nil)
+function Game:wire(e)
+	if not SIDE[e.t] then return nil end
+	local q = table.clone(e)
+	q.f, q.time = self.frame, nil
+	if e.combo then q.combo = ids(e.combo) end
+	if e.t == "reveal" then q.puller, q.again = self.puller, self.again end
+	if (e.t == "fail" or e.t == "success" or e.t == "receipt") and self.result then
+		q.result = table.clone(self.result)
+		q.result.combo = ids(self.result.combo)
+	end
+	if e.t == "ready" or e.t == "reveal" then q.streak, q.best = self.streak, self.best end
+	return q
+end
+function Game:unwire(e)
+	local r = e.result
+	if r and r.combo and r.combo[1] then r.combo = Words.make(r.combo[1], r.combo[2], r.combo[3]) end
+	return e
+end
+function Game:apply(e)
+	self:unwire(e)
+	local late = max(0, (self.frame - (e.f or self.frame)) * DT)
+	local t = e.t
+	if t == "ready" or (t == "reveal" and e.again) then
+		self.puller, self.round, self.streak, self.best = e.puller, 0, e.streak or 0, e.best or 0
+		if e.again then self.combo = Words.make(e.combo[1], e.combo[2], e.combo[3]) end
+		self:startRound(e.again)
+		self.clock = late
+	elseif t == "lever" then
+		local p = self:byIdx(self.puller)
+		if p then p.leverHold = true end
+		self.phase = "ready"
+		self:pullLever(Words.make(e.combo[1], e.combo[2], e.combo[3]))
+	elseif t == "reveal" then
+		self.combo = Words.make(e.combo[1], e.combo[2], e.combo[3])
+		if self.phase ~= "reveal" then self:_reveal() end
+	elseif t == "go" then
+		if self.phase ~= "carry" and self.cargo then
+			self.phase, self.runTime = "carry", late
+			self.cargo.active = true
+			self.cargo.standY = self.cargo.root.pos.y - self.DROP.y
+			self:emit({ t = "go" })
+		end
+	elseif t == "crack" then
+		self.hp = e.hp
+		self:emit(e)
+		return
+	elseif t == "fail" then
+		self.phase, self.streak, self.result = "ending", 0, e.result
+		self:emit({ t = "fail", kind = e.kind, pos = e.pos or (self.cargo and self.cargo:center()) or self.DROP })
+		if e.kind == "break" then self.clearSoon = true end
+	elseif t == "success" then
+		self.phase, self.result, self.streak, self.best, self.hp = "ending", e.result, e.result.streak, e.result.best, e.result.hp
+		for _, p in self.players do p.spot, p.there, p.hopT = nil, false, 0 end
+		self:emit({ t = "success", stars = e.stars })
+	elseif t == "receipt" then
+		self.phase, self.result = "receipt", e.result
+		for _, p in self.players do self:release(p, "end") end
+		self:emit({ t = "receipt", result = e.result })
+	elseif t == "rescue" then
+		self.rescueT = 2.6
+		self:emit(e)
+	elseif t == "leave" then
+		self:removePlayer(e.p)
+		return
+	end
+	self.phaseT = late
+end
+function Game:byIdx(i: number)
+	for _, p in self.players do
+		if p.idx == i then return p end
+	end
+	return nil
+end
+
 function Game:_succeed()
+	if self.follow then return end
 	self.phase, self.phaseT = "ending", 0
 	local mx = 0
 	for _, p in self.players do
@@ -555,7 +635,7 @@ function Game:_flow()
 		p.nearLever = hyp(p.pos.x - self.LEVER.x, p.pos.z - self.LEVER.z) < 2.5
 		if p.nearLever and p.input.grab and t > 0.25 then
 			p.leverHold = true
-			self:pullLever(self.forced)
+			if not self.follow then self:pullLever(self.forced) end
 		end
 	elseif self.phase == "spin" then
 		for i = 0, 2 do
@@ -567,9 +647,9 @@ function Game:_flow()
 		if t > 0.6 then
 			for _, p in self.players do p.leverHold = false end
 		end
-		if t >= 2.95 then self:_reveal() end
+		if t >= 2.95 and not self.follow then self:_reveal() end
 	elseif self.phase == "reveal" then
-		if t >= 2 then
+		if t >= 2 and not self.follow then
 			self.phase, self.phaseT, self.runTime = "carry", 0, 0
 			self.cargo.active = true
 			self.cargo.standY = self.cargo.root.pos.y - self.DROP.y
@@ -591,7 +671,7 @@ function Game:_flow()
 		end
 	elseif self.phase == "ending" then
 		local r = self.result
-		if t >= (if r.ok then 3.0 elseif r.kind == "break" then 1.9 elseif r.kind == "giveup" then 0.5 else 1.7) then
+		if not self.follow and t >= (if r.ok then 3.0 elseif r.kind == "break" then 1.9 elseif r.kind == "giveup" then 0.5 else 1.7) then
 			self.phase, self.phaseT = "receipt", 0
 			for _, p in self.players do self:release(p, "end") end
 			self:emit({ t = "receipt", result = r })
@@ -723,6 +803,7 @@ end
 
 -- 순한맛: 떨어진 물건을 풍선이 한 번 건져 준다
 function Game:_rescue()
+	if self.follow then return end
 	self.rescues -= 1
 	self.rescued += 1
 	self.rescueT = 2.6

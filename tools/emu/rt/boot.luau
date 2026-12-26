@@ -159,6 +159,7 @@ end
 X.fromModel = fromModel
 local function addFile(r, parent, path, name)
 	if host.isdir(path) then
+		name = name or string.match(path, "([^/]+)$")
 		local init
 		for _, f in { "init.luau", "init.server.luau", "init.client.luau" } do if host.exists(path .. "/" .. f) then init = f end end
 		local o
@@ -247,7 +248,7 @@ local function copyTo(cr, o, par)
 	if s.tags then d.tags = table.clone(s.tags) end
 	for _, k in table.clone(s.ch) do copyTo(cr, k, c) end
 	if d.par ~= par then I.setParent(c, par) end
-	if d.f.isa.BasePart then geo.update(cr, c) end
+	if I.under(c, cr.workspace) then I.walk(c, function(q) if S(q).f.isa.BasePart then geo.update(cr, q) end end) end
 	return c
 end
 local function fixRefs(cr, o)
@@ -735,7 +736,7 @@ local function input(r, q)
 	local o = I.raw(r, "InputObject")
 	local ty = q.type or (if q.key and string.match(q.key, "^Mouse") then q.key elseif q.key and (string.match(q.key, "^Button") or string.match(q.key, "^DPad")) then "Gamepad1" else "Keyboard")
 	local st = if q.move then "Change" elseif q.down then "Begin" else "End"
-	S(o).p = { UserInputType = Enum.UserInputType[ty], UserInputState = Enum.UserInputState[st], KeyCode = if ty == "Keyboard" or ty == "Gamepad1" then Enum.KeyCode[q.key] else Enum.KeyCode.Unknown, Position = create(q.x or 0, q.y or 0, q.z or 0), Delta = create(q.dx or 0, q.dy or 0, 0) }
+	S(o).p = { UserInputType = Enum.UserInputType[ty], UserInputState = Enum.UserInputState[st], KeyCode = if ty == "Keyboard" or ty == "Gamepad1" then Enum.KeyCode[q.key] else Enum.KeyCode.None, Position = create(q.x or 0, q.y or 0, q.z or 0), Delta = create(q.dx or 0, q.dy or 0, 0) }
 	r.lastInput = Enum.UserInputType[ty]
 	if q.x then r.mouse = T.Vector2.new(q.x, q.y) end
 	if ty == "Touch" then -- 손가락마다 같은 InputObject 를 쓴다
@@ -805,7 +806,7 @@ function C.gui(q) -- 버튼 누르기 등
 	local o = find(r, q.id) or error("gui: 없는 번호")
 	if q.ev == "Activated" then
 		local i = I.raw(r, "InputObject")
-		S(i).p = { UserInputType = Enum.UserInputType[if r.device == "touch" then "Touch" else "MouseButton1"], UserInputState = Enum.UserInputState.End, KeyCode = Enum.KeyCode.Unknown }
+		S(i).p = { UserInputType = Enum.UserInputType[if r.device == "touch" then "Touch" else "MouseButton1"], UserInputState = Enum.UserInputState.End, KeyCode = Enum.KeyCode.None }
 		I.event(o, "MouseButton1Down", 0, 0)
 		I.event(o, "Activated", i, 1)
 		I.event(o, "MouseButton1Click")

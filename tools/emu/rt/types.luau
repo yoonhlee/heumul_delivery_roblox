@@ -430,5 +430,12 @@ local function enums(list)
 end
 T.setEnums = enums
 
-T.DateTime = { now = function() return { UnixTimestamp = math.floor(1.79e9 + host.now()), UnixTimestampMillis = 1.79e12 } end }
+local function dtime(u)
+	local o = { UnixTimestamp = u, UnixTimestampMillis = u * 1000 }
+	local function parts() local d = os.date("!*t", u) return { Year = d.year, Month = d.month, Day = d.day, Hour = d.hour, Minute = d.min, Second = d.sec, Millisecond = 0 } end
+	function o.ToLocalTime() u += 0 return parts() end
+	function o.ToUniversalTime() return parts() end
+	return o
+end
+T.DateTime = { now = function() return dtime(math.floor(1.79e9 + host.now())) end, fromUnixTimestamp = dtime }
 return T
