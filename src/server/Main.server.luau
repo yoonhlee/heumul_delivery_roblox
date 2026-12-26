@@ -96,7 +96,7 @@ end
 do
 	local f = Instance.new("Folder")
 	f.Name = "Backdrop"
-	for _, id in { "hill", "snow", "canyon", "neon" } do
+	for _, id in { "Lobby", "hill", "snow", "canyon", "neon" } do
 		local g = Instance.new("Folder")
 		g.Name = id
 		g.Parent = f
@@ -104,14 +104,22 @@ do
 	f.Parent = RS
 end
 Data.start()
+do
+	local ok, e = pcall(Land.lobby)
+	if not ok then warn("광장 땅 만들기 실패", e) end
+end
 built = true
 Portals.start()
 Matches.start()
 Boards.start()
 workspace:SetAttribute("Ready", true)
 -- 광장부터 열어 두고, 동네는 뒤에서 마저 가꾼다
+do
+	local ok, e = pcall(Plants.grow, "Lobby")
+	if not ok then warn("광장 나무 심기 실패", e) end
+end
 Land.build()
-for _, id in { "hill", "snow", "canyon", "neon", "Lobby" } do
+for _, id in { "hill", "snow", "canyon", "neon" } do
 	local ok, e = pcall(Plants.grow, id)
 	if not ok then warn("나무 심기 실패", id, e) end
 end

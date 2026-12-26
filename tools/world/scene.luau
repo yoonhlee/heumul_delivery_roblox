@@ -32,6 +32,7 @@ return function(name, host)
 		if not G[n] then
 			local f = Instance.new("Folder")
 			f.Name = n
+			if string.match(n, "^Booth%d") then f:AddTag("DuoBooth") end
 			f.Parent = root
 			G[n] = f
 		end

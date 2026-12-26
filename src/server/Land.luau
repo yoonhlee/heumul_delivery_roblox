@@ -86,6 +86,7 @@ local function ocean(o, r, R, top, bed)
 	slab(r[2], R[2], r[3], min(R[4], r[4]))
 	slab(R[1], R[2], r[4], R[4])
 end
+Land.ocean = ocean
 
 local BUILD = {}
 function BUILD.hill(o)
@@ -153,6 +154,27 @@ function BUILD.canyon(o)
 	end, 0, true)
 end
 function BUILD.neon() end
+-- 광장이 있는 섬 (tools/world/lobby.mjs 의 H 와 같은 식)
+function Land.lobby()
+	local function h(x, z)
+		local zz, a, hd = if z < 0 then z * 0.72 else z, math.atan2(z, x), math.sqrt((x - 35) ^ 2 + (z + 13) ^ 2)
+		local d = math.sqrt(x * x + zz * zz) - sin(3 * a + 1) * 1.8 - sin(5 * a + 4) * 1.2 - 11 * (1 - sm(4, 15, hd))
+		local y = -0.5 + 0.55 * sm(21.5, 24, d) - 0.65 * sm(24, 30, d) - 2.0 * sm(30, 38, d) - 4.6 * sm(38, 50, d)
+		y += 5.5 * sm(25, 37, -z) * (1 - sm(18, 36, abs(x))) * (1 - sm(34, 42, d)) + 3.0 * (1 - sm(3.5, 9, hd))
+		local p, q = max(math.sqrt(x * x + z * z) - 20.6, 0), math.sqrt(max(abs(x) - 13.8, 0) ^ 2 + max(z + 16, -26 - z, 0) ^ 2)
+		return y + (-0.5 - y) * (1 - sm(0, 1.2, min(p, q)))
+	end
+	Land.lobbyH = h
+	carve(Config.ORIGIN.Lobby, { -64, 64, -80, 64 }, h, function(x, z, y, sl)
+		local n = fbm(x * 0.13, z * 0.13, 2)
+		if sl > 0.85 then return M.Rock, M.Rock end
+		if y < -0.52 + n * 0.5 then return M.Sand, M.Sand end
+		if n > 0.24 then return M.LeafyGrass, M.Ground end
+		return M.Grass, M.Ground
+	end, -2)
+	ocean(Config.ORIGIN.Lobby, { -64, 64, -80, 64 }, { -480, 480, -480, 480 }, -2, -8)
+	Ground.build("Lobby")
+end
 
 local WATER = {}
 -- 협곡의 강: 빚은 땅의 높이가 물보다 낮은 칸에만 물을 채운다

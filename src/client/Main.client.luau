@@ -7,18 +7,21 @@ local Net = RS:WaitForChild("Net")
 local me = Players.LocalPlayer
 local Hub, Play = require(script.Parent.Hub), require(script.Parent.Play)
 local UI = require(script.Parent.ui.UI)
+local Look, Plaza = require(script.Parent.Look), require(script.Parent.view.Plaza)
 local camera = workspace.CurrentCamera
 local profile
 
 local function toPlay(info)
 	Hub.on = false
 	Hub.close()
+	Plaza.show(false)
 	info.first = profile and not profile.seen and profile.total == 0
 	Play.start(info)
 end
 local function toHub()
 	Play.stop()
 	Hub.on = true
+	Plaza.show(true)
 	camera.CameraType = Enum.CameraType.Custom
 	camera.FieldOfView = 70
 end
@@ -35,11 +38,14 @@ Play.pickMap = function(info)
 end
 Hub.start = toPlay
 Hub.init()
+Look.set("lobby")
+Plaza.start()
 
 Net.Ev.OnClientEvent:Connect(function(k, a, b)
 	if k == "profile" then
 		profile = a
 		Hub.profile(a)
+		Plaza.setProfile(a)
 	elseif k == "match" then
 		toPlay(a)
 	elseif k == "g" then
@@ -49,6 +55,7 @@ Net.Ev.OnClientEvent:Connect(function(k, a, b)
 	elseif k == "reward" then
 		profile = a.profile
 		Hub.profile(a.profile)
+		Plaza.setProfile(a.profile)
 		Play.reward(a)
 	elseif k == "booth" then
 		Hub.booth(a)
@@ -62,8 +69,9 @@ task.spawn(function()
 	if d and not profile then
 		profile = d
 		Hub.profile(d)
+		Plaza.setProfile(d)
 	end
 end)
 RunService:BindToRenderStep("Heumul", Enum.RenderPriority.Camera.Value + 1, function(dt)
-	if Play.on then Play.frame(dt) else Hub.frame() end
+	if Play.on then Play.frame(dt) else Hub.frame() Plaza.frame(dt) end
 end)

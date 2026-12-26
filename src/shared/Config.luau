@@ -7,6 +7,7 @@ Config.SCALE = 4
 
 -- 배달 동네가 놓인 자리 (스터드). 로비는 원점
 Config.ORIGIN = {
+	Lobby = vector.zero,
 	hill = vector.create(3200, 0, 0),
 	snow = vector.create(0, 0, 3200),
 	neon = vector.create(-3200, 0, 0),
