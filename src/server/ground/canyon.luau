@@ -145,14 +145,14 @@ do
 		local a, b, c = h2(k, 11), h2(k, 23), h2(k, 37)
 		local s = sm(0.15, 0.85, a)
 		local r, g, l = mix(0.38, 0.62, s), mix(0.115, 0.228, s), mix(0.056, 0.098, s)
-		if b > 0.62 then r, g, l = mix(r, 0.70, 0.7), mix(g, 0.38, 0.7), mix(l, 0.20, 0.7) end
-		if c > 0.80 then r, g, l = mix(r, 0.78, 0.55), mix(g, 0.56, 0.55), mix(l, 0.37, 0.55) end
+		if b > 0.70 then r, g, l = mix(r, 0.68, 0.6), mix(g, 0.33, 0.6), mix(l, 0.16, 0.6) end
+		if c > 0.86 then r, g, l = mix(r, 0.74, 0.5), mix(g, 0.48, 0.5), mix(l, 0.29, 0.5) end
 		if q[3] < 0.35 then r, g, l = r * 0.80, g * 0.74, l * 0.74 end -- 무른 층은 붉고 어둡다
 		local function to(x, y, z, w) r, g, l = mix(r, x, w), mix(g, y, w), mix(l, z, w) end
 		if Y < 5.6 then to(r * 0.68, g * 0.60, l * 0.62, 1 - sm(4.6, 5.6, Y)) end
-		to(0.70, 0.455, 0.275, sm(13.9, 14.6, Y) * (1 - sm(16.2, 17, Y)) * 0.72)
+		to(0.66, 0.36, 0.19, sm(13.9, 14.6, Y) * (1 - sm(16.2, 17, Y)) * 0.62)
 		to(r * 0.78, g * 0.64, l * 0.62, sm(16.6, 17.0, Y) * (1 - sm(18.6, 20.2, Y)) * 0.7)
-		to(0.80, 0.60, 0.42, sm(23.6, 24.6, Y) * 0.72)
+		to(0.70, 0.42, 0.25, sm(23.6, 24.6, Y) * 0.55)
 		BC[k] = { r, g, l }
 	end
 end
@@ -172,8 +172,8 @@ local function rock(u, y, w, n, cv, far)
 	end
 	-- 턱 위에 앉은 모래
 	local du = sm(0.55, 0.85, n.y + (f2 - 0.5) * 0.3) * 0.7
-	r, g, b = mix(r * k, 0.62 * (0.8 + 0.35 * f2), du), mix(g * k, 0.33 * (0.8 + 0.35 * f2), du), mix(b * k, 0.175 * (0.8 + 0.35 * f2), du)
-	return rgb(r, g, b, mix(0.26, 1.04, clamp(cv, 0, 1)))
+	r, g, b = mix(r * k, 0.60 * (0.8 + 0.35 * f2), du), mix(g * k, 0.29 * (0.8 + 0.35 * f2), du), mix(b * k, 0.145 * (0.8 + 0.35 * f2), du)
+	return rgb(r, g * 0.95, b * 0.9, mix(0.20, 0.80, clamp(cv, 0, 1)))
 end
 M.rock = rock
 -- 먼 벽: 큰 띠 몇 개와 세로 물자국만 보인다
@@ -183,18 +183,18 @@ local function rockFar(p, n, w, up)
 	local s = sm(0.25, 0.75, a)
 	local r, g, l = mix(0.36, 0.62, s), mix(0.115, 0.250, s), mix(0.060, 0.115, s)
 	local c = sm(0.55, 0.75, b)
-	r, g, l = mix(r, 0.74, c * 0.7), mix(g, 0.50, c * 0.7), mix(l, 0.32, c * 0.7)
+	r, g, l = mix(r, 0.68, c * 0.6), mix(g, 0.40, c * 0.6), mix(l, 0.23, c * 0.6)
 	local st = 1 - abs(n.y)
 	local va = sm(0.50, 0.80, vn(u * 0.11, y * 0.012 + 4)) * st * 0.55
 	r, g, l = r * (1 - va * 0.55), g * (1 - va * 0.58), l * (1 - va * 0.5)
 	local du = sm(0.45, 0.8, n.y)
-	return rgb(mix(r, 0.62, du), mix(g, 0.36, du), mix(l, 0.20, du), 0.84 + 0.3 * vn(u * 0.05 + 7, y * 0.2) - (if up < 0 then 0.18 else 0))
+	return rgb(mix(r, 0.62, du), mix(g, 0.36, du), mix(l, 0.20, du), 0.64 + 0.26 * vn(u * 0.05 + 7, y * 0.2) - (if up < 0 then 0.16 else 0))
 end
 local function U(p) return p.x * 0.83 + p.z * 0.71 end
 -- 누운 땅의 색
 local function dirt(x, y, z, n, pk)
 	local lo, hi, f = fbm(x * 0.17, z * 0.17, 3), vn(x * 1.7, z * 1.7), vn(x * 5.3, z * 5.3)
-	local k = 0.80 + 0.28 * hi + 0.10 * f
+	local k = 0.60 + 0.25 * hi + 0.09 * f
 	local s = sm(0.30, 0.68, lo * 0.7 + hi * 0.3)
 	local r, g, b = mix(0.46, 0.65, s), mix(0.200, 0.352, s), mix(0.094, 0.180, s)
 	local gr = sm(0.50, 0.66, vn(x * 0.13 + 6, z * 0.13) + (lo - 0.5) * 0.4) * 0.55 * (1 - pk) * sm(0.78, 0.92, n.y)
@@ -204,7 +204,7 @@ local function dirt(x, y, z, n, pk)
 	local wet = 1 - sm(0.05, 0.28, y)
 	r, g, b = mix(r, 0.22, wet * 0.8), mix(g, 0.13, wet * 0.8), mix(b, 0.08, wet * 0.8)
 	if pk > 0 then
-		r, g, b = mix(r, mix(0.53, 0.68, s), pk), mix(g, mix(0.242, 0.358, s), pk), mix(b, mix(0.120, 0.185, s), pk)
+		r, g, b = mix(r, mix(0.60, 0.72, s), pk), mix(g, mix(0.255, 0.355, s), pk), mix(b, mix(0.118, 0.172, s), pk)
 	end
 	return rgb(r, g, b, k)
 end
@@ -425,7 +425,7 @@ end
 local function sandCol(x, z, rp, rf)
 	local lo, hi = fbm(x * 0.2, z * 0.2, 3), vn(x * 2.3, z * 2.3)
 	local k = 0.25 + 0.5 * lo
-	return rgb(mix(0.64, 0.80, k), mix(0.352, 0.500, k), mix(0.172, 0.262, k), (0.90 + 0.18 * hi) * (1 - 0.20 * (1 - rp) * rf))
+	return rgb(mix(0.64, 0.80, k), mix(0.352, 0.500, k), mix(0.172, 0.262, k), (0.72 + 0.15 * hi) * (1 - 0.24 * (1 - rp) * rf))
 end
 local function sands(G)
 	local x0, x1, z0, z1 = L.temple.x1 - 0.4, YARD.x0 + 1.2, DUNE.z0 - 0.4, DUNE.z1 + 0.4
@@ -472,7 +472,7 @@ local function sands(G)
 			return 9.402 + 0.012 * id - 0.05 * (1 - sm(0.0, 0.075, e)), e, id
 		end,
 		shade = function(x, _, z, _, _, e, id)
-			local k = (0.74 + 0.34 * id) * (0.84 + 0.30 * fbm(x * 0.9, z * 0.9, 3)) * (1 - 0.3 * (1 - sm(0.03, 0.12, e)))
+			local k = (0.60 + 0.30 * id) * (0.84 + 0.30 * fbm(x * 0.9, z * 0.9, 3)) * (1 - 0.3 * (1 - sm(0.03, 0.12, e)))
 			local s = sm(0.45, 0.7, fbm(x * 0.4 + 3, z * 0.4, 3))
 			return e - 0.030, rgb(mix(0.64, 0.72, s), mix(0.37, 0.44, s), mix(0.205, 0.235, s), k), rgb(0.30, 0.135, 0.065, 0.75 + 0.3 * vn(x * 3, z * 3))
 		end,
@@ -605,7 +605,7 @@ local function palm(w, f, x, y, z, h, R)
 			V[k + 1] = create(t.x + dx * o, t.y + 0.22 + l * (sin(el) * u - (0.62 + 0.35 * ring) * u * u), t.z + dz * o)
 		end
 		w:tube(V, 0.016, 3, rgb(0.25, 0.25, 0.045, 1), { cap = false })
-		local c = if ring > 0.82 then { 0.30, 0.20, 0.045 } else ({ { 0.10, 0.215, 0.036 }, { 0.125, 0.28, 0.045 }, { 0.075, 0.185, 0.030 } })[i % 3 + 1]
+		local c = if ring > 0.82 then { 0.30, 0.20, 0.045 } else ({ { 0.095, 0.165, 0.036 }, { 0.130, 0.215, 0.048 }, { 0.075, 0.140, 0.032 } })[i % 3 + 1]
 		local sd = create(-dz, 0, dx)
 		for k = 0, 25 do
 			local u = 0.10 + 0.88 * k / 26
@@ -686,7 +686,8 @@ function M.build(G)
 		shade = function(x, y, z, n, cav, pk)
 			local lo, hi = vn(x * 0.33, z * 0.33), vn(x * 1.5, z * 1.5)
 			local p = create(x, y, z)
-			return n.y + (hi - 0.5) * 0.16 + (lo - 0.5) * 0.22 - 0.69 + pk, dirt(x, y, z, n, pk), rock(U(p), y, w(p), n, 0.9 + clamp(cav, -0.4, 0.2), true)
+			local ap = sm(1.6, 0.6, outside(x, z, 17.5, 22.5, -29, -24)) * sm(8.2, 9, y) -- 신전 앞 턱은 흙으로 덮는다
+			return n.y + (hi - 0.5) * 0.16 + (lo - 0.5) * 0.22 - 0.69 + pk + ap * 0.6, dirt(x, y, z, n, pk), rock(U(p), y, w(p), n, 0.9 + clamp(cav, -0.4, 0.2), true)
 		end,
 		warp = M.warp, matA = Enum.Material.Sand, matB = Enum.Material.Sandstone, far = 140, c = M.C, cells = 44,
 		tier = function(x0, x1, z0, z1)

@@ -22,7 +22,7 @@ export default function () {
     if (p.m === 23 && p.k === 'box') { k.abs(p.M, () => ashlar(...p.p, ...p.s, p.c)); continue; }
     prim(k, p, mats, (q) => {
       if (p.m === 20) return false;
-      if (p.m === 0 && Math.max(...p.s) > 2) q.o.keep = 1;
+      if (p.m === 0) { if (Math.max(...p.s) > 2) q.o.keep = 1; q.c = mix(p.c, '#c9906a', 0.35); }
       if (p.m === 11 || p.m === 9 || p.m === 10) q.o.shadow = 0;
     });
   }

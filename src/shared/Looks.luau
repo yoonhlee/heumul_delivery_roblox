@@ -32,11 +32,11 @@ return {
 	},
 	canyon = {
 		light = { ClockTime = 15.1, GeographicLatitude = 8, ColorShift_Top = C("#4a2c0c"), OutdoorAmbient = C("#9a8790") },
-		air = { Density = 0.27, Offset = 0.15, Color = C("#f2dfce"), Decay = C("#c9a58c"), Glare = 0.3, Haze = 1.5 },
+		air = { Density = 0.22, Offset = 0.1, Color = C("#ecd2c6"), Decay = C("#c49a90"), Glare = 0.2, Haze = 1.0 },
 		cc = { Brightness = 0.01, Contrast = 0.1, Saturation = 0.12, TintColor = C("#fff6ea") },
 		bloom = { Intensity = 0.35, Size = 28, Threshold = 1.8 }, rays = { Intensity = 0.07, Spread = 0.7 },
 		clouds = { Cover = 0.45, Density = 0.35, Color = C("#fff8f0") },
-		water = { WaterColor = C("#1f8a86"), WaterTransparency = 0.45, WaterReflectance = 0.5, WaterWaveSize = 0.1, WaterWaveSpeed = 12 },
+		water = { WaterColor = C("#1c6f6a"), WaterTransparency = 0.35, WaterReflectance = 0.6, WaterWaveSize = 0.1, WaterWaveSpeed = 12 },
 		ground = { Sandstone = C("#c8703f"), Sand = C("#e2b27c"), Rock = C("#b5623a"), Ground = C("#a9764c"), Grass = C("#8d9a4c") },
 	},
 	lobby = {
