@@ -1,6 +1,6 @@
 // 네온 야시장: 젖은 큰길, 천막 골목, 육교, 옥상. 불빛은 간판과 전구에서 나온다.
 import { Kit, T, rng, mix, mul } from './kit.mjs';
-import { BASE, load, prim } from './common.mjs';
+import { BASE, load, prim, joints } from './common.mjs';
 import { warehouse } from './warehouse.mjs';
 const V = (x = 0, y = 0, z = 0) => new T.Vector3(x, y, z), M4 = (a) => new T.Matrix4().fromArray(a), Y = 12, ST = 3, Z = -34.6;
 const FONT = { font: ['rbxasset://fonts/families/BuilderSans.json', 'Heavy'] };
@@ -58,13 +58,14 @@ export default function () {
   const mats = { ...BASE, 1: 'Concrete', 2: 'Wood', 6: 'Metal', 20: 'Asphalt', 21: 'Brick', 22: 'Neon', 23: 'Neon', 24: 'Fabric', 25: 'Concrete', 26: 'SmoothPlastic', 27: 'Concrete' };
   warehouse(k, r, 'neon'); k.grp = 'Town'; const towers = [], onRoad = (p) => p[2] < 0.45 && p[2] > -18.35 && Math.abs(p[0]) < 34.1;
   // ── 기록된 물건 ──
-  let bars = 0;
+  let bars = 0; const sheets = [];
   for (const p of r.prims) {
     if (p.tag === 'wh') continue; const w = V(...(p.p ?? p.pts?.[0] ?? p.q[0])).applyMatrix4(M4(p.M));
     if (p.m === 26) { const c = parseInt(p.c.slice(5), 16); towers.push([w.x, w.y, w.z, ...p.s, c].map((v) => +v.toFixed(2))); k.box(w.x, w.y, w.z, ...p.s, mix(['#191521', '#1d1826', '#16141f'][c % 3], '#4a2c58', Math.min(0.8, Math.max(0, (Math.hypot(w.x - 22, w.z + 22) - 60) / 230))), 'SmoothPlastic', { shadow: 0, keep: 1 }); continue; }
     if (p.m === 20 && p.k === 'quad' && Math.abs(w.x) > 100) { k.box(15, ST - 0.5, -50, 330, 1, 220, '#1a1b22', 'Asphalt', { shadow: 0, keep: 1 }); continue; }
     if (p.m === 20 && p.k === 'box' && p.p[1] > 10 && p.p[1] < 11.8) { const [x, y, z] = p.p, [a, b, d] = p.s; if (a > 200) { for (const e of [-1, 1]) k.box(e * 82, y, z, 96, b, d, '#22232b', 'Asphalt', { shadow: 0, keep: 1 }); continue; } if (z - d / 2 > -18.4 && a < 80 && Math.abs(x) < 34) continue; } // 큰길과 인도는 아래에서 다시 깐다
     if (p.k === 'box' && p.c === '#4d8f82' && p.s[0] < 0.03) { bars++; if (Math.abs(w.x) > 16 ? bars % 4 : Math.abs(w.x) > 9 ? bars % 2 : 0) continue; }
+    const deck = p.m === 20 && p.k === 'box' && p.p[1] > 11 && p.p[1] < 11.8 && w.z < -17.3 && Math.abs(w.x) < 26 && p.s[0] < 20 && p.s[2] < 8 && Math.abs(p.p[1] + p.s[1] / 2 - 12) < 0.01; if (deck) { k.grp = 'Deck'; sheets.push([p.p[0] - p.s[0] / 2, p.p[0] + p.s[0] / 2, p.p[2] - p.s[2] / 2, p.p[2] + p.s[2] / 2]); }
     prim(k, p, mats, (q) => {
       if (p.m === 20) { q.c = p.k === 'quad' ? mul(q.c, 0.9) : mul(q.c, 1.15); q.o.shadow = 0; q.o.keep = 1; if (p.k === 'box') q.mat = 'Pavement'; if (p.k === 'quad') q.mat = 'SmoothPlastic'; if (p.k === 'lathe') { q.mat = 'SmoothPlastic'; if (Math.round(p.p[0] / 0.23) % 1) return false; } }
       if (p.m === 22) { q.c = mul(q.c, 0.62); q.o.shadow = 0; q.o.keep = 1; }
@@ -75,7 +76,7 @@ export default function () {
       if (p.m === 15) { q.o.shadow = 0; if (p.k === 'quad') { if (R() < 0.7) return false; const a = V(...p.q[0]), c = V(...p.q[2]); k.abs(p.M, () => k.bar(a.toArray(), c.toArray(), 0.07, 0.012, p.c, 'LeafyGrass', { shadow: 0, keep: 1 })); return false; } }
       if (p.k === 'tube' && p.m === 0) { q.o.shadow = 0; if (R() < 0.45) return false; }
       if (p.m === 25) { q.o.keep = 1; q.c = '#2c6e4b'; }
-    });
+    }); k.grp = 'Town';
   }
   // ── 건물 앞면 ──
   const spots = r.signs.map((s) => V(...s.p).applyMatrix4(M4(s.M)));
@@ -90,17 +91,22 @@ export default function () {
   k.grp = 'Floor'; for (const [x0, x1, z0, z1, c] of [[-34, 34, -17.4, -4.6, '#1f2028'], [-34, 34, -4.6, 0.4, '#5a5b64'], [-34, 34, -18.35, -17.4, '#5a5b64']]) k.box((x0 + x1) / 2, 11.98, (z0 + z1) / 2, x1 - x0, 0.04, z1 - z0, c, 'Asphalt', { t: 0.2, shadow: 0, keep: 1 });
   k.grp = 'Road'; for (const z of [-4.6, -17.4]) k.box(0, 11.97, z, 68, 0.07, 0.16, '#7b7d86', 'Concrete', { shadow: 0, keep: 1 });
   const smears = [], E = V(0, 16.8, -2.5), ZW = -18.3, smear = (c, w, h, col, g = 1) => { // 벽 앞에 눌러 붙인 거꾸로 선 빛. 위아래로 길게 번진다
-    const m = V(c.x, 24 - c.y, c.z), t = m.z < ZW + 0.1 ? (E.z - ZW) / (E.z - m.z) : 1, p = E.clone().addScaledVector(m.clone().sub(E), t); if (Math.abs(p.x) > 33.8 || p.y < ST + 0.4 || p.y > 11.7) return; w = Math.max(0.16, w * t); h = Math.max(0.5, h * t * 1.35 + 0.7); smears.push([p.x, p.y, t < 1 ? ZW : p.z, w, h].map((v) => +v.toFixed(3)).concat(STR(col).slice(1), +g.toFixed(2))); k.grp = 'Smear'; const N = h > 2 ? 9 : 5; for (let i = 0; i < N; i++) { const u = (i + 0.5) / N * 2 - 1, a = Math.exp(-u * u * 2.6) * g, y = p.y + u * h / 2; if (y > 11.85 || y < ST + 0.3 || a < 0.05) continue; k.box(p.x + (i % 2 ? 0.02 : -0.02) * w, y, (t < 1 ? ZW : p.z) + 0.004 * i, w * (0.72 + 0.36 * (1 - u * u)), h / N + 0.01, 0.05, mul(col, Math.min(1, a)), 'Neon', { shadow: 0, keep: 1 }); } };
+    const m = V(c.x, 24 - c.y, c.z), t = m.z < ZW + 0.1 ? (E.z - ZW) / (E.z - m.z) : 1, p = E.clone().addScaledVector(m.clone().sub(E), t); if (Math.abs(p.x) > 33.8 || p.y < ST + 0.4 || p.y > 11.7) return; w = Math.max(0.16, w * t); h = Math.max(0.5, h * t * 1.35 + 0.7); smears.push([p.x, p.y, t < 1 ? ZW : p.z, w / 2, 0, 0, 0, h / 2, 0].map((v) => +v.toFixed(3)).concat(STR(col).slice(1), +g.toFixed(2))); k.grp = 'Smear'; const N = h > 2 ? 9 : 5; for (let i = 0; i < N; i++) { const u = (i + 0.5) / N * 2 - 1, a = Math.exp(-u * u * 2.6) * g, y = p.y + u * h / 2; if (y > 11.85 || y < ST + 0.3 || a < 0.05) continue; k.box(p.x + (i % 2 ? 0.02 : -0.02) * w, y, (t < 1 ? ZW : p.z) + 0.004 * i, w * (0.72 + 0.36 * (1 - u * u)), h / N + 0.01, 0.05, mul(col, Math.min(1, a)), 'Neon', { shadow: 0, keep: 1 }); } };
   for (const s of r.signs) { const m = M4(s.M), c = V(...s.p).applyMatrix4(m), n = V(0, 0, 1).transformDirection(m); if (c.z < -46 || c.z > -17 || Math.abs(c.x) > 34) continue; const base = s.r.st === 'box' ? s.r.o?.bg || '#fff3d8' : STR(s.r.col); if (n.z > 0.5) smear(c, s.w * 0.92, s.h, base, s.r.st === 'box' ? 0.55 : 0.8); else if (n.x > 0.5 && c.z > -18.6) smear(V(c.x, c.y, -18.0), 0.5, s.h, base, 0.6); }
   for (const p of r.prims) { if (p.tag === 'wh') continue; if (p.m === 22 && p.k === 'box') { const c = V(...p.p).applyMatrix4(M4(p.M)); if (c.z > -18.5 && c.z < -17.8 && Math.abs(c.x) < 34) smear(c, p.s[0] * 0.9, p.s[1] * 0.8, p.c, 0.42); } if (p.m === 23 && p.k === 'lathe') { const c = V(...p.p).applyMatrix4(M4(p.M)); if (c.y > 11.9 && c.y < 20 && c.z > -30 && c.z < -1 && Math.abs(c.x) < 12) smear(c, 0.24, 1.1, p.c, 0.9); } }
   for (const e of [-1, 1]) smear(V(e * 3.3, 14.9, -17.2), 0.3, 1.4, '#ff2a1c', 1);
-  // 모퉁이·육교·승강장: 바닥에 누운 불빛 자국 위로 비치는 판
-  k.grp = 'Sheen'; const streak = (x, z, w, l, col, ry = 0, g = 1, y = 11.6) => k.at(x, y, z, ry, () => { for (let i = 0; i < 6; i++) { const q = 1 - i / 6; k.box(0, i * 0.012, 0, w * q, 0.01, l * q, mul(col, g * (0.10 + 0.9 * ((i + 1) / 6) ** 2.2)), 'Neon', { shadow: 0, keep: 1 }); } });
-  void streak;
+  // 시장·모퉁이·육교 바닥: 걷는 이의 눈에서 본 간판이 어디에 비칠지 셈해 바닥 밑에 눕힌다
+  const lay = (E2, S2, c, w, h, col, g) => { const yp = 11.42, hit = (y) => { const m = V(c.x, 24 - y, c.z), t = (E2.y - yp) / (E2.y - m.y); return [E2.clone().addScaledVector(m.sub(E2), t), t]; }; const [A, ta] = hit(c.y - h / 2), [B, tb] = hit(c.y + h / 2), d = A.clone().sub(B), L = d.length(); if (L < 1e-3) return; d.divideScalar(L); const cen = A.clone().add(B).multiplyScalar(0.5), half = Math.min(3.0, L * 0.8 + 0.7), W2 = Math.max(0.09, Math.min(1.3, w * (ta + tb) / 4 * 0.62)), s2 = V(-d.z, 0, d.x); if (cen.x < S2[0] - W2 - 0.4 || cen.x > S2[1] + W2 + 0.4 || cen.z < S2[2] - half || cen.z > S2[3] + half) return;
+    smears.push([cen.x, yp, cen.z, s2.x * W2, 0, s2.z * W2, d.x * half, 0, d.z * half].map((v) => +v.toFixed(3)).concat(STR(col).slice(1), +g.toFixed(2), ...S2.map((v) => +v.toFixed(3)))); };
+  k.grp = 'Town'; for (const q of sheets) joints(k, ...q, 11.999, 1.3, '#191722');
+  for (const S2 of sheets) { const cx = (S2[0] + S2[1]) / 2, cz = (S2[2] + S2[3]) / 2, east = cx > 5, E2 = east ? V(cx - 8.5, 16.6, Z) : V(0, 16.6, cz + (cz < -31 ? 7 : 6.5));
+    for (const s of r.signs) { const m = M4(s.M), c = V(...s.p).applyMatrix4(m), n = V(0, 0, 1).transformDirection(m); if (n.dot(E2.clone().sub(c)) < 0.4 || c.distanceTo(E2) > 42 || c.y < 12.4) continue; const base = s.r.st === 'box' ? s.r.o?.bg || '#fff3d8' : STR(s.r.col); lay(E2, S2, c, s.w * Math.min(1, Math.abs(n.dot(E2.clone().sub(c).normalize())) + 0.15), s.h, base, s.r.st === 'box' ? 0.22 : 0.4); }
+    for (const p of r.prims) if (p.tag !== 'wh' && p.m === 23 && p.k === 'lathe') { const c = V(...p.p).applyMatrix4(M4(p.M)); if (c.y > 12.2 && c.distanceTo(E2) < 24) lay(E2, S2, c, 0.26, 0.5, p.c, 0.5); }
+    if (east) for (const x of [8.6, 17]) lay(E2, S2, V(x, 14.2, Z), 2.2, 1.2, '#ff2f86', 0.32); }
   // ── 등불: 가까운 불빛끼리 묶는다 ──
   k.grp = 'Lights'; const cl = []; for (const l of r.lights) { const q = l.sign !== undefined ? r.signs[l.sign] : null, p = q ? V(q.p[0], q.p[1], q.p[2] + 0.9).applyMatrix4(M4(q.M)) : V(...l.p); let c = l.c; if (q) { const cc = new T.Color(q.r.st === 'box' ? q.r.o?.bg || '#fff3d8' : q.r.col), a = Math.sqrt(q.w * q.h); c = [cc.r, cc.g, cc.b].map((v) => v * a * (q.r.st === 'box' ? 1.5 : 2.1)); } if (k.dist(p) > 25) continue; const lum = Math.max(...c); let b = null, bd = 1e9; for (const o of cl) { const d = o.p.clone().divideScalar(o.w).distanceTo(p); if (d < bd) { bd = d; b = o; } } if (b && bd < (k.dist(p) < 9 ? 3.6 : 6)) { b.p.addScaledVector(p, lum); b.w += lum; b.c = b.c.map((v, i) => v + c[i]); } else cl.push({ p: p.clone().multiplyScalar(lum), w: lum, c: [...c] }); }
   for (const o of cl) { const p = o.p.divideScalar(o.w), m = Math.max(...o.c), c = new T.Color(...o.c.map((v) => v / m)); k.light(p.x, p.y, p.z, '#' + c.getHexString(), Math.min(14, 7 + Math.sqrt(m) * 1.9), Math.min(6.5, 1.5 + Math.sqrt(m) * 1.25)); }
   // 도시의 붉은 보랏빛 하늘 언저리
   k.grp = 'Glow'; for (let i = 0; i < 28; i++) for (let j = 0; j < 9; j++) { const a = i / 28 * 6.2832, rr = 292 + j * 0.4; k.at(22 + Math.cos(a) * rr, 0, -22 + Math.sin(a) * rr, -a, () => k.box(0, -6 + j * 13 + 6.5, 0, 0.6, 13.1, 67, mix('#50305e', '#0d0b1a', (j / 8) ** 0.75), 'Neon', { shadow: 0, keep: 1 })); }
-  k.plants = { near: [[0, 0]], towers, smears }; console.log('간판', guis, '등', cl.length); return k;
+  k.plants = { near: [[0, 0]], towers, smears, sheets: sheets.map((q) => q.map((v) => +v.toFixed(3))) }; console.log('간판', guis, '등', cl.length); return k;
 }
