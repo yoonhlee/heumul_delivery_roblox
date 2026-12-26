@@ -66,7 +66,7 @@ local out = {}
 for _, n in args do
 	local file, a = string.match(n, "^(%w+):?(%w*)$")
 	local m = require(tools:FindFirstChild(file))
-	local model = m(if a ~= "" then a else nil)
+	local model = m(if a ~= "" then a else nil, host)
 	count = 0
 	local j = dump(model)
 	host.save_model("src/world/" .. model.Name .. ".rbxm", { j })
