@@ -729,7 +729,7 @@ return function(T, I, sched, geo)
 			local src = mesh(content.Object)
 			baked += 1
 			X.meshes[baked] = { v = table.clone(src.v), n = table.clone(src.n), c = table.clone(src.c), a = table.clone(src.a), t = table.clone(src.t), f = table.clone(src.f), rev = 1 }
-			return T.contentOpaque({ baked = baked })
+			return Enum.CreateContentResult.Success, T.contentOpaque({ baked = baked })
 		end,
 		CreateMeshPartAsync = function(o, content, opt)
 			if X.noMesh then error("Mesh API 꺼짐") end

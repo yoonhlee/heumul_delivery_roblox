@@ -24,6 +24,6 @@ export default function () {
   }
   for (const l of r.plants.leaves) if (l.k === 'flower' && Math.abs(l.x - 51.4) < 0.4) { k.ball(l.x, l.y + 0.1, l.z, 0.17, '#4f8f3a', 'LeafyGrass', { keep: 1 }); for (let i = 0; i < 3; i++) k.ball(l.x - 0.05 + (R() - 0.5) * 0.2, l.y + 0.24 + R() * 0.08, l.z + (R() - 0.5) * 0.24, 0.05, ['#ff6f8f', '#ffd34f', '#fff'][i], 'SmoothPlastic', { shadow: 0, keep: 1 }); }
   k.grp = 'Lights'; for (const [x, z, y] of [[3.98, -18.78, 8.4], [16.35, -30.05, 7.2], [38.6, -29.25, 7.2], [47.5, -34.1, 9.4]]) k.light(x, y + 3.2, z, '#ffd9a0', 5, 0.35);
-  k.plants = { trees: r.plants.trees.map((t) => [t.k, +t.x.toFixed(2), +t.y.toFixed(2), +t.z.toFixed(2), +t.s.toFixed(2), t.seed]), bushes: r.plants.bushes.map((b) => [+b.x.toFixed(2), +b.y.toFixed(2), +b.z.toFixed(2), +b.s.toFixed(2), +b.k.toFixed(2)]), rocks: r.prims.filter((p) => p.k === 'rock').map((p) => [...p.M.slice(12, 15), ...p.s].map((v) => +v.toFixed(2)).concat(p.c)) };
+  k.plants = { near: [[0, 0], [0, -20], [8, -32], [21, -32], [36, -32], [50, -32]], trees: r.plants.trees.map((t) => [t.k, +t.x.toFixed(2), +t.y.toFixed(2), +t.z.toFixed(2), +t.s.toFixed(2), t.seed]), bushes: r.plants.bushes.map((b) => [+b.x.toFixed(2), +b.y.toFixed(2), +b.z.toFixed(2), +b.s.toFixed(2), +b.k.toFixed(2)]), rocks: r.prims.filter((p) => p.k === 'rock').map((p) => [...p.M.slice(12, 15), ...p.s].map((v) => +v.toFixed(2)).concat(p.c)) };
   return k;
 }

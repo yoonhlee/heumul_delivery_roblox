@@ -8,7 +8,7 @@ local Net = RS:WaitForChild("Net")
 Players.CharacterAutoLoads = false
 
 local Data, Matches, Portals, Boards = require(script.Parent.Data), require(script.Parent.Matches), require(script.Parent.Portals), require(script.Parent.Boards)
-local Land = require(script.Parent.Land)
+local Land, Plants = require(script.Parent.Land), require(script.Parent.Plants)
 local built = false
 
 local function join(p: Player)
@@ -94,9 +94,15 @@ Net.Ask.OnServerInvoke = function(p, k, a, b)
 end
 
 Data.start()
-Land.build()
 built = true
 Portals.start()
 Matches.start()
 Boards.start()
 workspace:SetAttribute("Ready", true)
+-- 광장부터 열어 두고, 동네는 뒤에서 마저 가꾼다
+Land.build()
+for _, id in { "hill", "snow", "canyon", "neon", "Lobby" } do
+	local ok, e = pcall(Plants.grow, id)
+	if not ok then warn("나무 심기 실패", id, e) end
+end
+workspace:SetAttribute("Grown", true)
