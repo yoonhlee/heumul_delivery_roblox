@@ -108,6 +108,41 @@ local function ribbons(G)
 	end
 	return G.place("Lobby", "색 띠", b, Enum.Material.Concrete, { shadow = false })
 end
+-- 메시를 못 쓰는 게임: 겹쳐 놓은 원판과 네모로 같은 광장을 흉내 낸다
+function M.plain()
+	local par = Instance.new("Folder")
+	par.Name, par.Parent = "Ground", workspace.World.Lobby
+	local function put(size, cf, c, round)
+		local p = Instance.new("Part")
+		p.Shape = if round then Enum.PartType.Cylinder else Enum.PartType.Block
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = true, false, false, false, false
+		p.Size, p.CFrame, p.Color, p.Material, p.Parent = size, cf, c, if round then Enum.Material.Pavement else Enum.Material.SmoothPlastic, par
+	end
+	local y = 0.05
+	local function disc(r, c)
+		y += 0.03
+		put(Vector3.new(0.1, r * 8, r * 8), CFrame.new(0, y - 0.05, 0) * CFrame.Angles(0, 0, pi / 2), c, true)
+	end
+	for i, r in { 19.4, 18.9, 15.2, 14.8, 11.4, 11.0, 7.6, 7.2, 4.2, 3.8 } do disc(r, if i % 2 == 1 then TERRA else C[i // 2 % 5 + 1]) end
+	for i, r in { 2.1, 1.75, 1.2, 0.8, 0.35 } do disc(r, ({ RED, CREAM, BLUE, CREAM, RED })[i]) end
+	for n, q in PATH do
+		local last
+		for i = 0, 14 do
+			local t = i / 14
+			local u = 1 - t
+			local p = Vector3.new((q[1][1] * u * u + q[2][1] * 2 * u * t + q[3][1] * t * t) * 4, y + n * 0.02, (q[1][2] * u * u + q[2][2] * 2 * u * t + q[3][2] * t * t) * 4)
+			if last then
+				local l = (p - last).Magnitude
+				local cf = CFrame.lookAt((p + last) / 2, p)
+				if q.kind == 1 then put(Vector3.new(4.2, 0.1, l * 0.94), cf, RED) else
+					put(Vector3.new(2.7, 0.1, l * 0.94), cf * CFrame.new(-1.4, 0, 0), RED)
+					put(Vector3.new(2.7, 0.1, l * 0.94), cf * CFrame.new(1.4, 0, 0), BLUE)
+				end
+			end
+			last = p
+		end
+	end
+end
 -- 수평선의 섬: 가파른 봉우리와 초록 비탈, 모래톱
 local function isle(G, i, x, z, rad, hi, seed)
 	local b = Mesh.new()

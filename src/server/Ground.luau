@@ -437,7 +437,11 @@ function Ground.build(id)
 	local src = script.Parent.ground:FindFirstChild(id)
 	if not src or not workspace.World:FindFirstChild(id) then return false end
 	if Plants.mesh == nil then Plants.forge("시험", function() local m = Mesh.new() m:blob(vector.zero, vector.one, 0, Color3.new(1, 1, 1)) return m end) end
-	if not Plants.mesh then return false end
+	if not Plants.mesh then
+		local q = require(src)
+		if q.plain then q.plain() end
+		return false
+	end
 	return require(src).build(Ground, Plants)
 end
 return Ground

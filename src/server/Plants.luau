@@ -97,8 +97,19 @@ function Plants.grow(id)
 		return false
 	end
 	local function at(x, y, z, ry) return CF(o.x + x * S, o.y + y * S, o.z + z * S) * CFrame.Angles(0, ry, 0) end
+	-- 메시 없이 복셀 땅으로 대신했을 때는 땅 높이가 조금 다르다. 실제 땅에 내려 앉히고, 허공이면 심지 않는다
+	local ray = RaycastParams.new()
+	ray.FilterType, ray.FilterDescendantsInstances = Enum.RaycastFilterType.Include, { workspace.Terrain }
+	local function down(cf)
+		if Plants.mesh ~= false then return cf end
+		local h = workspace:Raycast(cf.Position + V3(0, 24, 0), V3(0, -60, 0), ray)
+		if not h or h.Material == M.Water then return nil end
+		return cf + V3(0, h.Position.Y - cf.Position.Y, 0)
+	end
 	for i, t in d.trees or {} do
-		Plants.tree(t[1], at(t[2], t[3], t[4], R:NextNumber(0, 6.28)), t[5], R, root, isNear(t[2], t[4], 25))
+		local cf = down(at(t[2], t[3], t[4], R:NextNumber(0, 6.28)))
+		if not cf then continue end
+		Plants.tree(t[1], cf, t[5], R, root, isNear(t[2], t[4], 25))
 		if i % 40 == 0 then task.wait() end
 	end
 	for i, b in d.bushes or {} do
@@ -115,6 +126,8 @@ function Plants.grow(id)
 			local k = R:NextNumber(0.86, 1)
 			put(t, cf, b[4] * (if bush then 1.25 else 1.15), root, Color3.new(k, 0.9 + R:NextNumber() * 0.1, k * 0.95), M.SmoothPlastic, bush)
 		elseif bush then
+			cf = down(cf)
+			if not cf then continue end
 			part(root, Enum.PartType.Ball, V3(1, 1, 1) * b[4] * 4.6, cf * CF(0, b[4] * 0.9, 0), Color3.fromHex(if d.dry then "#9a8a4c" else "#5d8436"), M.LeafyGrass)
 		end
 		if i % 200 == 0 then task.wait() end
@@ -128,7 +141,10 @@ function Plants.grow(id)
 			local p = put(t, cf, 1, root, c, M.Rock, true)
 			p.Size = V3(q[4], q[5], q[6]) * 2 * S
 			p.CFrame = cf
-		else part(root, Enum.PartType.Ball, V3(1, 1, 1) * math.min(q[4], q[5], q[6]) * 8, cf, c, M.Rock) end
+		else
+			cf = down(cf)
+			if cf then part(root, Enum.PartType.Ball, V3(1, 1, 1) * math.min(q[4], q[5], q[6]) * 8, cf, c, M.Rock) end
+		end
 		if i % 60 == 0 then task.wait() end
 	end
 	if d.spruces then Plants.winter(d, id, at, isNear, R, root) end
