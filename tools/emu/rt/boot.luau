@@ -75,7 +75,7 @@ local function env(r, scr)
 		end
 		e.time = function() return sched.now end
 		e.tick = function() return 1.79e9 + sched.now end
-		e.os = setmetatable({ clock = function() return sched.now + (host.now() % 0) end, time = function() return math.floor(1.79e9 + sched.now) end }, { __index = os })
+		e.os = setmetatable({ clock = function() return sched.now end, time = function() return math.floor(1.79e9 + sched.now) end }, { __index = os })
 		-- os.clock 은 시간을 재는 용도로도 쓰므로 진짜 시계를 더한다 (가상 시계 기준 + 실행에 걸린 시간은 빼고)
 		e.elapsedTime = e.time
 		for _, k in { "wait", "spawn", "delay" } do e[k] = function() error(k .. " 대신 task." .. k, 2) end end

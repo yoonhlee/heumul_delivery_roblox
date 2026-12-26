@@ -73,6 +73,21 @@ local function event(e)
 		if t == "jump" then J:squash(-3.2) elseif t == "land" then J:squash(clamp(e.v * 0.75, 0.8, 7)) elseif t == "heave" then J:squash(-2.6) elseif t == "release" and e.why == "slip" then J:recoil() elseif t == "playerFall" then J:gasp(2) elseif t == "late" then J:gasp(1.1) end
 	end
 	if t == "crack" then for _, j in S.jelly do j:gasp(0.8) end elseif t == "fail" then for _, j in S.jelly do j:gasp(2.5) end end
+	if S.cv then S.cv:event(e) end
+	if t == "ready" or t == "reveal" then
+		if S.shards then S.shards:destroy() S.shards = nil end
+	elseif t == "shatter" and S.cv then
+		local v = e.pose and e.pose[1] and e.pose[1].v
+		local eye = W.back(camera.CFrame.Position)
+		S.shards = S.cv:shatter(S.m, if v then vector.create(v.x or v[1] or 0, v.y or v[2] or 0, v.z or v[3] or 0) else vector.zero, eye, function(p)
+			g.phys:aim(p, 9)
+			local d = g.phys:castDown(p, 9)
+			return if d then p.y - d else nil
+		end, function(k, p) Audio.play("shard", { g = 0.25 + 0.5 * k, pos = W.pos(p) }) end)
+		S.cv:destroy()
+		S.cv = nil
+		S.cam:shake(1)
+	end
 	if t == "ready" then
 		rcp:hide()
 		hud:clearStamp()
@@ -177,6 +192,8 @@ function Play.stop()
 	Input.showTouch(false)
 	Fx.stop()
 	for _, j in S.jelly do j:destroy() end
+	if S.cv then S.cv:destroy() end
+	if S.shards then S.shards:destroy() end
 	S.shop:destroy()
 	S.m:Destroy()
 	S = nil
@@ -235,6 +252,8 @@ local function tick()
 		local p = g:byIdx(i)
 		if p then j:tick(p, DT, g) end
 	end
+	if S.cv and g.cargo == S.cv0 and g.cargo then S.cv:tick(DT) end
+	if S.shards then S.shards:tick(DT) end
 	if S.duo then
 		Sync.record(g, S.hist)
 		Sync.ease(g)
@@ -309,6 +328,7 @@ function Play.frame(dt: number)
 	end
 	local sdt = dt * S.slow
 	if S.cv then S.cv:render(a, sdt, g) S.last = S.cv.at end
+	if S.shards then S.shards:render(a) end
 	local act = {}
 	for i, j in S.jelly do
 		local p = g:byIdx(i)
