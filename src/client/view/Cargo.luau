@@ -64,6 +64,14 @@ function Cargo.new(cargo, parent)
 	return self
 end
 
+-- 두꺼운 곳(굽, 기둥, 잔 바닥)은 물빛으로 짙어진다
+local TEAL = Color3.fromHex("#4fa3ac")
+local function glassy(p, c: Color3): Color3
+	local r = math.sqrt(p.x * p.x + p.z * p.z)
+	local k = if p.y < 1.05 then 0.75 - 0.35 * clamp(r / 0.5, 0, 1) else 0.62 * (1 - sst(1.05, 1.5, p.y)) + 0.18
+	return c:Lerp(Color3.new(c.R * TEAL.R, c.G * TEAL.G, c.B * TEAL.B), k)
+end
+
 function Cargo:_mesh()
 	local D = Model.get(self.id)
 	assert(D, "모형이 없습니다")
@@ -78,12 +86,20 @@ function Cargo:_mesh()
 		local h = D.c[i]
 		if D.h[i] > 0 then
 			local c = fn(Model.color(h))
+			if self.glass then c = glassy(D.p[i], c) end
 			local cid = em:AddColor(c, 1)
 			C[i] = cid
 			table.insert(crk, { id = cid, c = c, h = D.h[i] })
 		else
-			if not seen[h] then seen[h] = em:AddColor(fn(Model.color(h)), 1) end
-			C[i] = seen[h]
+			local c = fn(Model.color(h))
+			local key = h
+			if self.glass then
+				c = glassy(D.p[i], c)
+				c = Color3.new(math.round(c.R * 24) / 24, math.round(c.G * 24) / 24, math.round(c.B * 24) / 24)
+				key = c:ToHex()
+			end
+			if not seen[key] then seen[key] = em:AddColor(c, 1) end
+			C[i] = seen[key]
 		end
 	end
 	local limbs = {}
@@ -119,13 +135,105 @@ function Cargo:_mesh()
 	part.Color, part.Reflectance = WHITE, max(refl, BASE[self.id] or 0)
 	part.Material = if self.glass then Enum.Material.Glass elseif mat then Enum.Material[mat] else Enum.Material.SmoothPlastic
 	if self.glass then
-		part.Transparency = 0.7
+		part.Transparency = 0.62
 		part.DoubleSided = true
+		self:_trim()
 		if self.adj == "heavy" then part.Transparency = 0.12 end
 	end
 	part.Parent = self.m
 	self.size = part.Size
 	self.em, self.part, self.crk, self.line = em, part, crk, line
+end
+
+-- 유리잔: 금테, 굽, 창문 비친 자국을 따로 얹어 투명해도 모양이 읽히게 한다
+local GOLD, FOOT, SHINE = "#f0b23c", "#9fd3d6", "#ffffff"
+function Cargo:_trim()
+	local D = Model.get("glass")
+	local top, rt, foot = 0, 0, 0
+	local prof = {}
+	for i = 1, D.nv do
+		local p = D.p[i]
+		local r = math.sqrt(p.x * p.x + p.z * p.z)
+		if p.y > top then top = p.y end
+		if p.y < 0.12 and r > foot then foot = r end
+		local k = math.floor(p.y * 12 + 0.5)
+		if not prof[k] or prof[k] < r then prof[k] = r end
+	end
+	for i = 1, D.nv do
+		local p = D.p[i]
+		if p.y > top - 0.05 then rt = max(rt, math.sqrt(p.x * p.x + p.z * p.z)) end
+	end
+	local heavy = self.adj == "heavy"
+	local function bake(t, seen)
+		local part = AssetService:CreateMeshPartAsync(Content.fromObject(t.em), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Precise })
+		part.Name, part.Anchored, part.CanCollide, part.CanTouch, part.CanQuery, part.CastShadow = "Trim", true, false, false, false, false
+		part.Color, part.Material, part.Transparency, part.Reflectance = WHITE, Enum.Material.SmoothPlastic, seen, t.refl or 0
+		part.Parent = self.m
+		table.insert(self.trim, { p = part, size = part.Size, mid = (t.lo + t.hi) * 0.5 })
+	end
+	local function start(refl)
+		local t = { em = AssetService:CreateEditableMesh(), lo = vector.one * 99, hi = vector.one * -99, refl = refl }
+		function t.v(p, n)
+			t.lo, t.hi = vector.min(t.lo, p), vector.max(t.hi, p)
+			return t.em:AddVertex(p * 4), t.em:AddNormal(n)
+		end
+		function t.quad(A, B, C, D2, c)
+			for _, q in { { A, B, C }, { A, C, D2 } } do
+				local f = t.em:AddTriangle(q[1][1], q[2][1], q[3][1])
+				t.em:SetFaceNormals(f, { q[1][2], q[2][2], q[3][2] })
+				t.em:SetFaceColors(f, { c, c, c })
+			end
+		end
+		return t
+	end
+	self.trim = {}
+	local t = start(0.12)
+	local function ring(R, y, r, color, flat)
+		local c = t.em:AddColor(Color3.fromHex(color), 1)
+		local g = {}
+		for i = 0, 40 do
+			local a = i / 40 * 2 * math.pi
+			local row = {}
+			for j = 0, 7 do
+				local b = j / 8 * 2 * math.pi
+				local d = create(math.cos(a) * math.cos(b), sin(b), sin(a) * math.cos(b))
+				row[j] = table.pack(t.v(create(math.cos(a) * R, y, sin(a) * R) + d * create(r, r * flat, r), d))
+			end
+			row[8] = row[0]
+			g[i] = row
+		end
+		for i = 0, 39 do for j = 0, 7 do t.quad(g[i][j], g[i][j + 1], g[i + 1][j + 1], g[i + 1][j], c) end end
+	end
+	ring(rt - 0.008, top - 0.004, 0.026, if heavy then "#8a8f96" else GOLD, 1)
+	ring(foot - 0.015, 0.035, 0.02, if heavy then "#5b6168" else FOOT, 1)
+	bake(t, 0)
+	if heavy then return end
+	t = start(0)
+	local c = t.em:AddColor(Color3.fromHex(SHINE), 1)
+	local function rad(y)
+		local f = y * 12
+		local k = math.floor(f)
+		local a, b = prof[k] or prof[k + 1] or 0.5, prof[k + 1] or prof[k] or 0.5
+		return a + (b - a) * (f - k)
+	end
+	-- 창틀 모양 반사: 넓은 한 줄 + 좁은 한 줄, 앞뒤 두 곳
+	for _, s in { { 0.75, 0.17, 1.3, 1.92 }, { 1.03, 0.05, 1.36, 1.86 }, { 3.9, 0.14, 1.34, 1.9 }, { 4.12, 0.045, 1.4, 1.84 } } do
+		local last
+		for i = 0, 10 do
+			local y = s[3] + (s[4] - s[3]) * i / 10
+			local w = s[2] * math.sqrt(max(0.05, 1 - (i / 5 - 1) ^ 4))
+			local r = rad(y) + 0.012
+			local row = {}
+			for j = 0, 4 do
+				local a = s[1] + w * (j / 4 * 2 - 1)
+				local n = create(math.cos(a), 0, sin(a))
+				row[j] = table.pack(t.v(create(n.x * r, y, n.z * r), n))
+			end
+			if last then for j = 0, 3 do t.quad(last[j], row[j], row[j + 1], last[j + 1], c) end end
+			last = row
+		end
+	end
+	bake(t, 0.25)
 end
 
 local COL = { giraffe = { "#e9bd6c", "#a3662f" }, cake = { "#e8f1f5", "#ff8fab", "#fff4e4", "#ff8fab" }, sloth = { "#8d6b48", "#dcbf93", "#8d6b48" }, fridge = { "#7fd0c0" }, fish = { "#f2562c" }, glass = { "#d8f2f6" } }
@@ -276,7 +384,13 @@ function Cargo:render(a, dt, g)
 		self:_cracks()
 		self.part.Size = Vector3.new(self.size.X * S.x, self.size.Y * S.y, self.size.Z * S.z)
 		local c = self.mid * S
-		W.move(self.part, W.cf(pos, rv, rw) * CFrame.new(c.x * 4, c.y * 4, c.z * 4))
+		local cf = W.cf(pos, rv, rw)
+		W.move(self.part, cf * CFrame.new(c.x * 4, c.y * 4, c.z * 4))
+		for _, t in self.trim or {} do
+			t.p.Size = Vector3.new(t.size.X * S.x, t.size.Y * S.y, t.size.Z * S.z)
+			c = t.mid * S
+			W.move(t.p, cf * CFrame.new(c.x * 4, c.y * 4, c.z * 4))
+		end
 		return
 	end
 	local cfs = {}
