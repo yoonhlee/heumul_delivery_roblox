@@ -27,6 +27,8 @@ local function toHub()
 	camera.FieldOfView = 70
 end
 Play.home = toHub
+Play.picking = Hub.picking
+Play.unpick = function() if Hub.picking() then Hub.close() end end
 Play.pickMap = function(info)
 	Hub.again(info, function(map, diff)
 		if info.mode > 1 then

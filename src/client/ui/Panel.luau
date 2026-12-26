@@ -9,9 +9,12 @@ Panel.__index = Panel
 local HEAT = { hex("#37803a"), hex("#f5ae25"), hex("#cf3f16"), hex("#8f0f26") }
 
 function Panel.new(on)
-	local s = UI.screen("Panel", 15)
+	local s = UI.screen("Panel", 34)
 	s.Enabled = false
 	local self = setmetatable({ g = s, on = on, map = "hill", diff = 2, cards = {}, heats = {} }, Panel)
+	-- 영수증 위에서 열릴 때 뒤를 가라앉힌다
+	self.shade = new("TextButton", { Name = "Shade", Size = UDim2.fromScale(1, 1), BackgroundColor3 = UI.INK, BackgroundTransparency = 1, Visible = false, AutoButtonColor = false, Parent = s })
+	UI.press(self.shade, function() self.on("close") end)
 	local box = new("Frame", { Name = "Box", AnchorPoint = V2(0.5, 1), Position = U2(0.5, 0, 1, -14), Size = UDim2.fromOffset(860, 0), AutomaticSize = Enum.AutomaticSize.Y, BackgroundColor3 = UI.CREAM, Active = true, Parent = s }, { UI.round(24), UI.pad(24, 18, 24, 22), UI.list("Vertical", 12) })
 	UI.border(box, 5)
 	UI.scaled(box)
@@ -117,6 +120,11 @@ function Panel:show(o)
 	for _, h in self.heats do h.b.Interactable = not o.lock end
 	self:pick(o.map, o.diff, true)
 	self.g.Enabled = true
+	self.shade.Visible = o.shade == true
+	if o.shade then
+		self.shade.BackgroundTransparency = 1
+		UI.tween(self.shade, 0.25, { BackgroundTransparency = 0.45 }, "Quad")
+	end
 	if not was then
 		self.box.Position = U2(0.5, 0, 1, 620 * UI.k)
 		UI.tween(self.box, 0.38, { Position = U2(0.5, 0, 1, -14) }, "Back")
@@ -125,6 +133,7 @@ end
 function Panel:hide()
 	if not self.g.Enabled or self.closing then return end
 	self.closing = true
+	UI.tween(self.shade, 0.18, { BackgroundTransparency = 1 }, "Quad")
 	UI.tween(self.box, 0.2, { Position = U2(0.5, 0, 1, 620 * UI.k) }, "Quad", "In").Completed:Once(function()
 		self.closing = false
 		self.g.Enabled = false

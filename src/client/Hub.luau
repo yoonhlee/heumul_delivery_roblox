@@ -68,8 +68,9 @@ function Hub.again(info, swap)
 	mode = "again"
 	Hub.swap = swap
 	pick.map, pick.diff = info.map, info.diff
-	panel:show({ title = "동네 바꾸기", go = "출발!", map = pick.map, diff = pick.diff })
+	panel:show({ title = "동네 바꾸기", go = "출발!", shade = true, map = pick.map, diff = pick.diff })
 end
+function Hub.picking() return mode == "again" end
 function Hub.frame()
 	if not Hub.on then return end
 	local c = me.Character

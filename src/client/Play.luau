@@ -95,6 +95,7 @@ local function event(e)
 		S.cam:shake(1)
 	end
 	if t == "lever" and g.combo then Audio.prepare(g.combo) end
+	if (t == "ready" or t == "reveal") and Play.unpick then Play.unpick() end -- 짝이 먼저 정했으면 고르던 창을 닫는다
 	if t == "ready" then
 		rcp:hide()
 		hud:clearStamp()
@@ -107,6 +108,7 @@ local function event(e)
 		hud:say("")
 		local c = e.combo
 		if g.again then S.cam.snap = true hud:setName(nil) end
+		S.grabbed, S.sent = false, false -- "같은 물건 다시"는 ready 없이 여기서 시작한다
 		local d = if c.rare then 0.62 else 0.06
 		for i, w in { c.adv, c.adj, c.noun } do
 			hud:after(d + (i - 1) * 0.23, function()
@@ -177,7 +179,7 @@ function Play.start(info)
 	hud.onPause = Play.pause
 	Input.pressed = function(k)
 		if k == Enum.KeyCode.P or k == Enum.KeyCode.ButtonSelect then Play.pause() return elseif k == Enum.KeyCode.M then Audio.toggle() return end
-		if g.phase == "receipt" and rcp.ready then
+		if g.phase == "receipt" and rcp.ready and not (Play.picking and Play.picking()) then
 			if k == Enum.KeyCode.Space then again("new") elseif k == Enum.KeyCode.F then again("same") end
 		end
 	end

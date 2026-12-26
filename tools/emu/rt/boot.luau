@@ -766,6 +766,19 @@ local function input(r, q)
 	end
 	I.event(uis, if st == "Begin" then "InputBegan" elseif st == "End" then "InputEnded" else "InputChanged", o, eaten)
 	if st == "Begin" and q.key == "Space" then I.event(uis, "JumpRequest") end
+	if st == "Begin" and q.key and not eaten then -- 가까운 안내 하나만 눌린다
+		local me = r.game:GetService("Players").LocalPlayer
+		local h = me and me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+		local best, bd
+		if h then
+			I.walk(r.game, function(p)
+				if p.ClassName ~= "ProximityPrompt" or not p.Enabled or p.KeyboardKeyCode.Name ~= q.key or not p.Parent:IsA("BasePart") then return end
+				local d = (p.Parent.Position - h.Position).Magnitude
+				if d <= p.MaxActivationDistance and (not bd or d < bd) then best, bd = p, d end
+			end)
+		end
+		if best then I.event(best, "Triggered", me) end
+	end
 	return o
 end
 local function find(r, id)
