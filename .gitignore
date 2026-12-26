@@ -1,0 +1,4 @@
+tools/emu/target
+node_modules
+*.rbxl.lock
+/build
