@@ -12,6 +12,8 @@ local UI = require(script.Parent.ui.UI)
 local W = require(script.Parent.view.W)
 local Cargo, Jelly, Hazards = require(script.Parent.view.Cargo), require(script.Parent.view.Jelly), require(script.Parent.view.Hazards)
 local Audio = require(script.Parent.Audio)
+local Pause = require(script.Parent.ui.Pause)
+local Peek = require(script.Parent.view.Peek)
 local Fx = require(script.Parent.view.Fx)
 local Shop = require(script.Parent.view.Shop)
 local Look, Weather = require(script.Parent.Look), require(script.Parent.Weather)
@@ -91,6 +93,7 @@ local function event(e)
 		S.cv = nil
 		S.cam:shake(1)
 	end
+	if t == "lever" and g.combo then Audio.prepare(g.combo) end
 	if t == "ready" then
 		rcp:hide()
 		hud:clearStamp()
@@ -170,7 +173,9 @@ function Play.start(info)
 	Fx.start(S, m)
 	camera.CameraType = Enum.CameraType.Scriptable
 	Input.enable(true)
+	hud.onPause = Play.pause
 	Input.pressed = function(k)
+		if k == Enum.KeyCode.P or k == Enum.KeyCode.ButtonSelect then Play.pause() return elseif k == Enum.KeyCode.M then Audio.toggle() return end
 		if g.phase == "receipt" and rcp.ready then
 			if k == Enum.KeyCode.Space then again("new") elseif k == Enum.KeyCode.F then again("same") end
 		end
@@ -183,6 +188,7 @@ function Play.start(info)
 	hud:setHp(100, false)
 	Audio.scene(info.map)
 	Look.set(info.map)
+	Peek.start(info.map)
 	Weather.set(WX[info.map])
 	if not S.duo then
 		g:startRound()
@@ -193,8 +199,10 @@ end
 function Play.stop()
 	if not S then return end
 	Play.on = false
+	if rest then rest:show(false) end
 	Input.enable(false)
 	Input.showTouch(false)
+	Peek.stop()
 	Fx.stop()
 	for _, j in S.jelly do j:destroy() end
 	if S.cv then S.cv:destroy() end
@@ -211,6 +219,7 @@ function Play.stop()
 	for i = 1, 2 do hud.tags[i].Visible = false end
 	hud.g.Enabled = false
 	Look.set("lobby")
+	Audio.scene("lobby")
 	Weather.set(nil)
 end
 function Play.quit()
@@ -222,6 +231,20 @@ function Play.giveup()
 	if S and S.g.phase == "carry" and not S.duo then S.g:_fail("giveup") end
 end
 function Play.current() return S end
+-- 쉬기
+local function menu(k)
+	if k == "open" then Audio.duck(true) Input.showTouch(false)
+	elseif k == "close" then Audio.duck(false)
+	elseif k == "sound" then rest:sound(Audio.toggle())
+	elseif k == "giveup" then rest:show(false) Play.giveup()
+	elseif k == "home" then rest:show(false) Play.quit() end
+end
+function Play.pause()
+	if not S or S.g.phase == "receipt" then return end
+	rest = rest or Pause.new(menu)
+	rest:show(not rest.open, Input.mode, S.duo, S.g.phase == "carry" and not S.duo)
+end
+Play.resting = function() return rest and rest.open end
 function Play.relay(e)
 	if not S or not S.duo then return end
 	if not S.ready2 then S.ready2 = true end
@@ -232,7 +255,9 @@ function Play.snapshot(b)
 end
 
 -- 화면 기준 입력을 세상 방향으로
+local rest -- 쉬는 화면
 local function mine()
+	if rest and rest.open then return { x = 0, z = 0, jump = false, grab = S.g:byIdx(S.me) ~= nil and S.g:byIdx(S.me).grips ~= nil, giveup = false } end
 	if S.bot then
 		local q = S.bot:think()
 		return { x = q.x, z = q.z, jump = q.jump, grab = q.grab, giveup = q.giveup or false }
@@ -300,6 +325,7 @@ end
 function Play.frame(dt: number)
 	if not S then return end
 	dt = min(dt, 0.1)
+	if rest and rest.open and not S.duo then Audio.update(dt, S) return end
 	S.t += dt
 	local g = S.g
 	-- 서버 소식
@@ -365,6 +391,12 @@ function Play.frame(dt: number)
 	camera.Focus = CFrame.new(W.pos(A))
 	Look.room((P.z + 2) / 7)
 	Weather.step(camera.CFrame.Position, W.pos(vector.create(0, 0, 0)).Z)
+	local show = {}
+	if (g.phase == "carry" or g.phase == "ending" and mode ~= "ok") and P.z < 2 then
+		for _, p in act do table.insert(show, W.pos(p)) end
+		if S.cv then table.insert(show, W.pos(S.cv.at)) end
+	end
+	Peek.step(dt, W.pos(P), show)
 	-- 글자
 	hud:update(dt)
 	local play = g.phase == "carry" and S.cv ~= nil
@@ -393,7 +425,7 @@ function Play.frame(dt: number)
 		end
 	end
 	hints()
-	Input.showTouch(Input.mode == "touch" and g.phase ~= "receipt" and g.phase ~= "ending")
+	Input.showTouch(Input.mode == "touch" and not (rest and rest.open) and g.phase ~= "receipt" and g.phase ~= "ending")
 	Audio.update(dt, S)
 end
 Play.reward = function(q) if rcp then rcp:reward(q) end end

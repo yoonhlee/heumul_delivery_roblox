@@ -46,6 +46,7 @@ function HUD.new()
 	local pz = new("TextButton", { Name = "Pause", AnchorPoint = V2(1, 0), Position = U2(1, -16, 0, 14), Size = UDim2.fromOffset(46, 46), BackgroundColor3 = UI.INK, BackgroundTransparency = 0.35, Parent = s }, { UI.pill() })
 	UI.scaled(pz)
 	for i = 0, 1 do new("Frame", { AnchorPoint = V2(0.5, 0.5), Position = U2(0.5, i * 11 - 5.5, 0.5, 0), Size = UDim2.fromOffset(6, 19), BackgroundColor3 = UI.CREAM, Parent = pz }, { UI.round(3) }) end
+	UI.press(pz, function() if self.onPause then self.onPause() end end)
 	self.pauseB = pz
 	self.flash = new("Frame", { Name = "Flash", Size = UDim2.fromScale(1, 1), BackgroundColor3 = Color3.new(1, 1, 1), BackgroundTransparency = 1, ZIndex = 50, Parent = s })
 	return self

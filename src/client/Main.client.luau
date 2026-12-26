@@ -7,6 +7,7 @@ local Net = RS:WaitForChild("Net")
 local me = Players.LocalPlayer
 local Hub, Play = require(script.Parent.Hub), require(script.Parent.Play)
 local UI = require(script.Parent.ui.UI)
+local Audio = require(script.Parent.Audio)
 local Look, Plaza = require(script.Parent.Look), require(script.Parent.view.Plaza)
 local camera = workspace.CurrentCamera
 local profile
@@ -40,6 +41,8 @@ Hub.start = toPlay
 Hub.init()
 Look.set("lobby")
 Plaza.start()
+Audio.start()
+UI.sound = function(n) Audio.play(n, if n == "ui" then { g = 0.6 } else nil) end
 
 Net.Ev.OnClientEvent:Connect(function(k, a, b)
 	if k == "profile" then
@@ -73,6 +76,6 @@ task.spawn(function()
 	end
 end)
 RunService:BindToRenderStep("Heumul", Enum.RenderPriority.Camera.Value + 1, function(dt)
-	if Play.on then Play.frame(dt) else Hub.frame() Plaza.frame(dt) end
+	if Play.on then Play.frame(dt) else Hub.frame() Plaza.frame(dt) Audio.update(dt) end
 	Hub.panel:frame(dt)
 end)
