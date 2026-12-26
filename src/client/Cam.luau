@@ -67,11 +67,14 @@ function Cam:_aim(o)
 		local z, y, x = min(P.z, 14.4), min(P.y, 18.6), clamp(P.x, -5.6, 5.6)
 		local k = sst(-3.5, 1.5, fo.z)
 		if k > 0 then P = create(x, y, z) end
-		-- 창고 문을 지날 때는 카메라도 문틀 아래로 몸을 낮춘다
-		local dk = sst(10.2, 6.2, P.z) * sst(-2.6, -0.9, P.z)
-		if abs(fo.x) < 6 and dk > 0 then
+	end
+	-- 창고 문을 지날 때는 카메라도 문틀 아래로 몸을 낮춘다. 몸이 다 빠져나올 때까지 (안 그러면 추첨판이 화면을 막는다)
+	if fo.z < 16 and fo.z > -16 and abs(fo.x) < 8 then
+		local cz = if self.snap then P.z else max(P.z, min(self.pos.z, P.z + 6))
+		local dk = sst(10.2, 6.2, P.z) * sst(-2.6, -0.9, cz)
+		if dk > 0 then
 			P += create((clamp(P.x, -0.7, 0.7) - P.x) * dk, (min(P.y, 14.2 + clamp(P.z - 4, 0, 6) * 0.14) - P.y) * dk, 0)
-			A += create(0, (max(A.y, 13.1) - A.y) * dk * 0.75, 0)
+			A += create(0, (max(A.y, min(13.1, fo.y + 1.4)) - A.y) * dk * 0.75, 0)
 		end
 	end
 	local mode = o.mode

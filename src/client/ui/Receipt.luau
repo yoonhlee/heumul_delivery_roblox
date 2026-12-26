@@ -80,15 +80,17 @@ function Receipt:show(r, info, no: number, keys)
 	UI.text(Lines.oneLiner(r, math.random), 18, { TextColor3 = INK, bold = 0.4, Size = U2(1, 0, 0, 0), AutomaticSize = Enum.AutomaticSize.Y, TextWrapped = true, LayoutOrder = 14, Parent = paper })
 	-- 젤리 적립
 	self.coin = row(paper, 15, "젤리 적립", "…")
-	local bar = new("Frame", { Size = U2(1, 0, 0, 44), BackgroundTransparency = 1, LayoutOrder = 16, Parent = paper })
+	self.open = true
+	if self.got then self:reward(self.got) end -- 영수증보다 먼저 온 적립 소식
+	local bar = new("Frame", { Size = U2(1, 0, 0, 64), BackgroundTransparency = 1, LayoutOrder = 16, Parent = paper })
 	local x, rnd = 0, Random.new(no * 7 + 3)
 	while x < 146 do
 		local w = rnd:NextInteger(1, 4)
-		new("Frame", { Size = UDim2.fromOffset(w, 32), Position = UDim2.fromOffset(x, 12), BackgroundColor3 = INK, Parent = bar })
+		new("Frame", { Size = UDim2.fromOffset(w, 36), Position = UDim2.fromOffset(x, 22), BackgroundColor3 = INK, Parent = bar })
 		x += w + rnd:NextInteger(1, 4)
 	end
 	local c = if r.ok then Color3.fromHex("#2c8f57") else UI.RED
-	local seal = new("Frame", { Name = "Seal", AnchorPoint = V2(0.5, 0.5), Position = U2(1, -86, 1, -52), Rotation = -13, AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 1, Visible = false, ZIndex = 5, Parent = hold }, { UI.round(9), UI.pad(11, 3, 11, 5) })
+	local seal = new("Frame", { Name = "Seal", AnchorPoint = V2(0.5, 0.5), Position = U2(1, -92, 1, -47), Rotation = -9, AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 1, Visible = false, ZIndex = 5, Parent = hold }, { UI.round(9), UI.pad(11, 3, 11, 5) })
 	UI.border(seal, 5, c)
 	UI.disp(if r.ok then "배달 완료" else "배달 " .. (({ ["break"] = "박살", fall = "추락", ascend = "승천", giveup = "포기" })[r.kind] or "실패"), 33, { TextColor3 = c, Parent = seal })
 	local ss = new("UIScale", { Scale = 2.6, Parent = seal })
@@ -139,7 +141,8 @@ function Receipt:show(r, info, no: number, keys)
 	end)
 end
 function Receipt:reward(q)
-	if not self.open or not self.coin then return end
+	if not self.open or not self.coin then self.got = q return end
+	self.got = nil
 	local l = self.coin:GetChildren()
 	for _, t in l do
 		if t:IsA("TextLabel") and t.AnchorPoint.X == 1 then t.Text = `+{q.coins}개` .. (if q.first then " (첫 배달 보너스!)" else "") end

@@ -1,22 +1,31 @@
 --!nonstrict
 -- 카메라와 흐물이 사이를 가로막는 담·지붕·벽을 살짝 비치게 한다.
+local W = require(script.Parent.W)
 local V3 = Vector3.new
 local floor, abs, min, max = math.floor, math.abs, math.min, math.max
 local CELL, SKIN = 16, 1.1 -- 스터드
 local Peek = {}
+-- 통째로 비쳐야 하는 것: 대문 지붕 (미터 상자: 낮은 끝, 높은 끝)
+local ONE = { hill = { { vector.create(5.6, 8.3, -35), vector.create(12.4, 10.8, -28.2) } } }
 local grids = {} -- 동네마다 한 번만 만든다
 
 local function add(G, p: BasePart)
 	if G.of[p] or not p:IsA("Part") and not p:IsA("WedgePart") and not p:IsA("MeshPart") then return end
 	local s = p.Size
 	local big, mid = max(s.X, s.Y, s.Z), s.X + s.Y + s.Z - max(s.X, s.Y, s.Z) - min(s.X, s.Y, s.Z)
-	if big < 2 or mid < 0.8 or big > 160 or p.Transparency > 0.85 then return end
+	if p.Transparency > 0.85 then return end
+	local m, one = W.back(p.Position), nil
+	for _, b in G.one do
+		if big < 32 and m.x > b[1].x and m.y > b[1].y and m.z > b[1].z and m.x < b[2].x and m.y < b[2].y and m.z < b[2].z then one = b end
+	end
+	if not one and (big < 2 or mid < 0.8 or big > 160) then return end
 	local cf = p.CFrame
 	local r, u, l = cf.RightVector, cf.UpVector, cf.LookVector
 	local hx = (abs(r.X) * s.X + abs(u.X) * s.Y + abs(l.X) * s.Z) / 2 + SKIN
 	local hz = (abs(r.Z) * s.X + abs(u.Z) * s.Y + abs(l.Z) * s.Z) / 2 + SKIN
-	local q = { p = p, k = 0, cf = cf, h = s / 2 + V3(SKIN, SKIN, SKIN) * 0.7 }
+	local q = { p = p, k = 0, cf = cf, h = s / 2 + V3(SKIN, SKIN, SKIN) * 0.7, one = one }
 	G.of[p] = q
+	if one then table.insert(one, q) end
 	local c = cf.Position
 	for x = floor((c.X - hx) / CELL), floor((c.X + hx) / CELL) do
 		for z = floor((c.Z - hz) / CELL), floor((c.Z + hz) / CELL) do
@@ -33,7 +42,7 @@ end
 local function grid(id)
 	local G = grids[id]
 	if G then return G end
-	G = { cells = {}, of = setmetatable({}, { __mode = "k" }) }
+	G = { cells = {}, of = setmetatable({}, { __mode = "k" }), one = ONE[id] or {} }
 	grids[id] = G
 	local root = workspace.World:FindFirstChild(id)
 	if not root then return G end
@@ -97,6 +106,9 @@ function Peek.step(dt: number, eye: Vector3, list)
 							q.stamp = stamp
 							q.hold = 0.28
 							live[q] = true
+							if q.one then
+								for i = 3, #q.one do q.one[i].hold = 0.28 live[q.one[i]] = true end
+							end
 						end
 					end
 				end
