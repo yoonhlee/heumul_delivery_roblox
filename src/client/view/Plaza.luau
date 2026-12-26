@@ -11,7 +11,7 @@ local Mesh, Sdf, JB, Skins, Maps = require(Shared.Mesh), require(Shared.Sdf), re
 local W, Fx = require(script.Parent.W), require(script.Parent.Fx)
 local UI = require(script.Parent.Parent.ui.UI)
 local create, sin, cos, pi, clamp, abs, max, min, exp, floor = vector.create, math.sin, math.cos, math.pi, math.clamp, math.abs, math.max, math.min, math.exp, math.floor
-local hex, rnd, ns = Color3.fromHex, math.random, Fx.ns
+local hex, rnd, ns, norm, cross = Color3.fromHex, math.random, Fx.ns, vector.normalize, vector.cross
 local me = Players.LocalPlayer
 local Plaza = { on = false }
 local root, lobby
@@ -178,13 +178,18 @@ local function soloGate(at: CFrame)
 	end
 	local red, deep, pink, inn = hex("#ff3f35"), hex("#b3121f"), hex("#ff8f86"), hex("#7d0f22")
 	local body = forge("큰입", function()
-		return Sdf.mesh(f, create(-4.1, -0.25, -2.4), create(4.1, 5.6, 2.6), 0.135, function(p, n)
+		local function col(p, n)
 			local c = red:Lerp(pink, clamp(0.36 * max(0, n.y) * sst(3.2, 5.2, p.y) + 0.12 * max(0, n.z), 0, 0.5))
 			c = c:Lerp(deep, 0.42 * (1 - sst(0, 1.3, p.y)) + 0.22 * max(0, -n.y))
 			c = c:Lerp(hex("#ff7f8c"), 0.75 * exp(-((abs(p.x) - 1.75) ^ 2 * 3 + (p.y - 3.05) ^ 2 * 9)) * (if p.z > 0 then 1 else 0))
 			local m = mouth(p)
 			return c:Lerp(inn, (1 - sst(-0.02, 0.22, m)) * sst(1.0, 0.35, p.z) * 0.92)
-		end)
+		end
+		local b = Sdf.mesh(f, create(-4.1, -0.25, -2.4), create(4.1, 5.6, 2.6), 0.135, col)
+		JB.gloss(b, f, create(0, 3.0, -0.25), create(-0.46, 0.74, 0.50), 0.62, 0.36, col, 4)
+		JB.gloss(b, f, create(2.05, 0.28, 1.25), create(-0.30, 0.74, 0.60), 0.20, 0.12, col, 4)
+		JB.gloss(b, f, create(-2.05, 0.28, 1.25), create(-0.30, 0.74, 0.60), 0.20, 0.12, col, 4)
+		return b
 	end)
 	local squish
 	if body then
@@ -368,11 +373,11 @@ local function shop()
 		local s = Skins.LIST[i]
 		local cf = z.CFrame
 		local p = jelly(root, s, s.id, cf, 0.8, nil)
-		local tag = W.part(root, Vector3.new(3.4, 1.02, 0.1), "#fffaf0", nil, { noshadow = true, cf = cf * CFrame.new(0, -0.88, 1.52) })
+		local tag = W.part(root, Vector3.new(4.9, 0.74, 0.1), "#fffaf0", nil, { noshadow = true, cf = cf * CFrame.new(0, -0.52, 1.52) })
 		local g = Instance.new("SurfaceGui")
 		g.Face, g.SizingMode, g.PixelsPerStud, g.LightInfluence, g.MaxDistance, g.Parent = Enum.NormalId.Back, Enum.SurfaceGuiSizingMode.PixelsPerStud, 50, 0.6, 160, tag
-		local a, b = UI.disp(s.name, 28), UI.disp("", 21)
-		a.Size, a.Position, b.Size, b.Position = UDim2.fromScale(1, 0.56), UDim2.fromScale(0, 0.02), UDim2.fromScale(1, 0.42), UDim2.fromScale(0, 0.54)
+		local a, b = UI.disp(s.name, 27, { LayoutOrder = 1 }), UI.disp("", 21, { LayoutOrder = 2 })
+		UI.list("Horizontal", 9).Parent = g
 		a.Parent, b.Parent = g, g
 		local pr = Instance.new("ProximityPrompt")
 		pr.ObjectText, pr.HoldDuration, pr.MaxActivationDistance, pr.RequiresLineOfSight, pr.KeyboardKeyCode = `{s.name}맛 흐물이`, 0, 9, false, Enum.KeyCode.E
@@ -463,25 +468,73 @@ local function bounces()
 	local L = {}
 	for _, z in CollectionService:GetTagged("Bounce") do
 		local r, c = z:GetAttribute("R"), z.Color
-		local base = z.CFrame * CFrame.new(0, -1.5, 0)
+		local at = z.Position - Vector3.new(0, 1.5, 0)
+		local base = CFrame.new(at) * CFrame.Angles(0, math.atan2(-at.X, -at.Z), 0) -- 광장 가운데를 보고 존다
 		local p = forge("방방" .. c:ToHex(), function()
 			local b = Mesh.new()
-			local A, S = 40, 14
+			local A, S = 48, 20
+			local WHITE, INK = Color3.new(1, 1, 1), hex("#1c0f14")
+			local lite, dark = c:Lerp(WHITE, 0.62), Color3.new(c.R * 0.66, c.G * 0.60, c.B * 0.66)
+			-- 바닥에 퍼진 젤리: 발치는 도톰하게 말려 들어가고 위는 둥글다. th 둘레, u 높이(0 바닥 ~ 1 꼭대기)
+			local function P(th, u)
+				local f = u * (pi / 2 + 0.42) - 0.42
+				local w = 1 + 0.022 * sin(th * 5 + 1) * (1 - u)
+				local rr = cos(f) ^ 0.82 * w * (1 + 0.07 * exp(-((u - 0.2) / 0.16) ^ 2))
+				return create(sin(th) * rr, 0.20 + 0.44 * (if f > 0 then sin(f) ^ 0.92 else 0.5 * sin(f)), cos(th) * rr * 0.94)
+			end
+			local function out(th, u) -- 바깥쪽
+				local d = 0.01
+				return norm(cross(P(th + d, u) - P(th - d, u), P(th, min(1, u + d)) - P(th, u - d)))
+			end
+			local function col(u) return c:Lerp(lite, 0.55 * sst(0.45, 1, u) + 0.35 * exp(-((u - 0.12) / 0.09) ^ 2)):Lerp(dark, 0.5 * (1 - sst(0, 0.55, u)) * (1 - exp(-((u - 0.12) / 0.09) ^ 2))) end
 			for s = 0, S do
-				local u = s / S * pi / 2
-				for a = 0, A - 1 do
-					local th = a / A * 2 * pi
-					local d = create(cos(th) * cos(u) ^ 0.55 * (1 + 0.035 * cos(th * 8)), 0.62 * sin(u) ^ 0.8, sin(th) * cos(u) ^ 0.55 * (1 + 0.035 * cos(th * 8)))
-					b:v(d, create(0, 1, 0), c:Lerp(Color3.new(1, 1, 1), 0.36 * sin(u) ^ 2):Lerp(Color3.new(c.R * 0.6, c.G * 0.5, c.B * 0.6), 0.6 * (1 - sst(0, 0.5, u))))
-				end
+				for a = 0, A - 1 do b:v(P(a / A * 2 * pi, s / S * 0.9995), create(0, 1, 0), col(s / S)) end
 			end
 			for s = 0, S - 1 do
 				for a = 0, A - 1 do
 					local q, a1 = s * A + a + 1, s * A + (a + 1) % A + 1
-					b:quad(q, q + A, a1 + A, a1)
+					b:quad(q, a1, a1 + A, q + A)
 				end
 			end
 			b:smooth()
+			-- 자는 얼굴
+			local function line(L, r)
+				local Q, R = {}, {}
+				for i, q in L do Q[i], R[i] = P(q[1], q[2]) + out(q[1], q[2]) * 0.004, r * (if i == 1 or i == #L then 0.55 else 1) end
+				b:tube(Q, R, 8, function() return INK end)
+			end
+			for _, sd in { -1, 1 } do
+				local L = {}
+				for i = 0, 8 do
+					local t = i / 4 - 1
+					L[i + 1] = { 0.34 * sd + t * 0.10, 0.50 - 0.045 * (1 - t * t) }
+				end
+				line(L, 0.0115)
+			end
+			local L = {}
+			for i = 0, 8 do
+				local t = i / 4 - 1
+				L[i + 1] = { t * 0.075, 0.385 - 0.028 * (1 - t * t) }
+			end
+			line(L, 0.0095)
+			-- 윤기 두 점과 발그레한 볼
+			for _, g in { { -0.42, 0.80, 0.26, 0.055, WHITE, 0.94 }, { 0.62, 0.40, 0.12, 0.05, hex("#ff5d73"), 0.5 }, { -0.62, 0.40, 0.12, 0.05, hex("#ff5d73"), 0.5 } } do
+				local N, k = 10, #b.p
+				for i = 0, N do
+					for j = 0, N do
+						local x, y = i / N * 2 - 1, j / N * 2 - 1
+						local th, u = g[1] + x * g[3], g[2] + y * g[4]
+						local rr = if g[6] > 0.9 then (x ^ 4 + y ^ 4) ^ 0.25 else math.sqrt(x * x + y * y)
+						b:v(P(th, u) + out(th, u) * 0.004, out(th, u), col(u):Lerp(g[5], sst(1, 0.5, rr) * g[6]))
+					end
+				end
+				for i = 0, N - 1 do
+					for j = 0, N - 1 do
+						local q = k + i * (N + 1) + j + 1
+						b:quad(q, q + N + 1, q + N + 2, q + 1)
+					end
+				end
+			end
 			return b
 		end)
 		if p then put(p, base, r, root, nil, { refl = 0.04 }) else W.part(root, Vector3.new(2.6, r * 8, r * 8), c, nil, { shape = "Cylinder", cf = base * CFrame.new(0, 1.2, 0) * UP }) end

@@ -150,6 +150,37 @@ local fcache
 function J.face() fcache = fcache or face() return fcache end
 
 -- 멈춰 있는 흐물이 메시 (가게 진열·동상용): pose 에 팔 끝 위치
+-- 멈춰 선 흐물이의 윤기: 표면에 붙인 얇은 조각. 바탕색에서 흰색으로 부드럽게 번진다
+-- f 모양 식, c 가운데, n 빛나는 쪽, w h 크기, col 바탕색
+function J.gloss(m, f, c, n, w, h, col, k)
+	n = norm(n)
+	local x = norm(cross(create(0, 1, 0), n))
+	local y = cross(n, x)
+	local N, base = 12, #m.p
+	local WHITE = Color3.new(1, 1, 1)
+	for i = 0, N do
+		for j = 0, N do
+			local a, b = i / N * 2 - 1, j / N * 2 - 1
+			local p = c + n * (3 * (k or 1)) + x * (a * w) + y * (b * h)
+			for _ = 1, 60 do
+				local d = f(p)
+				if d < 0.0006 * (k or 1) then break end
+				p -= n * (d * 0.85)
+			end
+			local e = 0.01 * (k or 1)
+			local g = norm(create(f(p + create(e, 0, 0)) - f(p - create(e, 0, 0)), f(p + create(0, e, 0)) - f(p - create(0, e, 0)), f(p + create(0, 0, e)) - f(p - create(0, 0, e))))
+			local r = (a ^ 4 + b ^ 4) ^ 0.25
+			local t = clamp((1 - r) / 0.42, 0, 1)
+			m:v(p + g * 0.005 * (k or 1), g, col(p, g):Lerp(WHITE, t * t * (3 - 2 * t) * 0.94))
+		end
+	end
+	for i = 0, N - 1 do
+		for j = 0, N - 1 do
+			local a = base + i * (N + 1) + j + 1
+			m:quad(a, a + N + 1, a + N + 2, a + 1)
+		end
+	end
+end
 function J.statue(skin, o)
 	o = o or {}
 	local g = J.geometry()
@@ -171,6 +202,8 @@ function J.statue(skin, o)
 		end
 		m:tube(P, R, 10, function(k) return c1:Lerp(c2, 0.06 + 0.012 * k) end)
 	end
+	J.gloss(m, body, create(0, 1.26, 0.02), create(-0.40, 0.72, 0.60), 0.092, 0.062, col)
+	J.gloss(m, body, create(0, 0.66, 0), create(-0.42, 0.40, 0.82), 0.046, 0.032, col)
 	local F = J.face()
 	local base, k = #m.p, if o.squint then 3 elseif o.gasp then 4 else 1
 	for i, q in F.p do m:v(q[k], norm(create(q[k].x * 1.4, (q[k].y - 1.26) * 1.2, q[k].z)), F.c[i]) end

@@ -122,7 +122,7 @@ function Peek.step(dt: number, eye: Vector3, list)
 			q.k = 0
 			live[q] = nil
 		end
-		q.p.LocalTransparencyModifier = q.k * 0.8
+		q.p.LocalTransparencyModifier = q.k * 0.87
 	end
 end
 return Peek

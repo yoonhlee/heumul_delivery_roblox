@@ -231,7 +231,7 @@ end
 function F.bush(seed, dry)
 	local R = rng(seed)
 	local L = Mesh.new()
-	local core = if dry then { 0.30, 0.26, 0.14 } else { 0.13, 0.25, 0.09 }
+	local core = if dry then { 0.38, 0.34, 0.19 } else { 0.18, 0.33, 0.12 }
 	local c1, c2 = if dry then { 0.55, 0.50, 0.28 } else { 0.28, 0.48, 0.17 }, if dry then { 0.70, 0.62, 0.36 } else { 0.44, 0.62, 0.22 }
 	local B = {}
 	for i = 1, 4 do
@@ -240,9 +240,17 @@ function F.bush(seed, dry)
 		table.insert(B, { create(cos(a) * q, if i == 1 then 0.34 else R(0.16, 0.28), sin(a) * q), create(R(0.3, 0.42), R(0.28, 0.4), R(0.3, 0.42)) })
 	end
 	for _, b in B do
-		L:blob(b[1], b[2] * 0.8, 1, function(n) return shade(core, 0.7 + 0.4 * clamp(n.y, 0, 1)) end)
-		for k = 1, 46 do
-			local y = 1 - 1.35 * ((k - 0.5) / 46)
+		L:blob(b[1], b[2] * 0.62, 1, function(n) return shade(core, 0.62 + 0.4 * clamp(n.y, 0, 1)) end)
+		for k = 1, 30 do -- 속잎: 그늘진 큰 잎이 속을 채운다
+			local y = 1 - 1.5 * ((k - 0.5) / 30)
+			local a, h = k * 2.4 + 1 + R(0, 0.4), math.sqrt(max(0, 1 - y * y))
+			local v = create(cos(a) * h, y, sin(a) * h)
+			local up = norm(v * 0.5 + create(R(-0.8, 0.8), R(0, 0.7), R(-0.8, 0.8)))
+			local br = R(0.8, 1.05) * (0.50 + 0.35 * clamp((b[1].y + v.y * 0.3) / 0.7, 0, 1))
+			L:leaf(b[1] + v * b[2] * R(0.58, 0.72), up, norm(cross(up, v + create(0.13, 0.2, 0.07))), R(0.18, 0.25), R(0.06, 0.08), norm(v + create(0, 0.45, 0)), shade(c1, br * 0.8), shade(c1, br), 0.01)
+		end
+		for k = 1, 52 do
+			local y = 1 - 1.35 * ((k - 0.5) / 52)
 			local a, h = k * 2.4 + R(0, 0.5), math.sqrt(max(0, 1 - y * y))
 			local v = create(cos(a) * h, y, sin(a) * h)
 			local p = b[1] + v * b[2] * R(0.78, 0.98)
