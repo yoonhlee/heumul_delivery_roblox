@@ -738,7 +738,7 @@ return function(T, I, sched, geo)
 			local p = I.raw(realm(o), "MeshPart")
 			S(p).p.CFrame = CF.identity
 			local m
-			if S(p) and content.Object and type(content.Object) == "table" and content.Object.baked then m = X.meshes[content.Object.baked] S(p).x = { mesh = content.Object.baked } else
+			if S(p) and content.Object and rawget(content.Object, "baked") then m = X.meshes[content.Object.baked] S(p).x = { mesh = content.Object.baked } else
 				m = mesh(content.Object)
 				X.live = X.live or {}
 				baked += 1

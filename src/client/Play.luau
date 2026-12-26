@@ -68,6 +68,11 @@ local function event(e)
 	Audio.event(e, S)
 	S.shop:event(e, S)
 	local t = e.t
+	local J = e.p and S.jelly[e.p]
+	if J then
+		if t == "jump" then J:squash(-3.2) elseif t == "land" then J:squash(clamp(e.v * 0.75, 0.8, 7)) elseif t == "heave" then J:squash(-2.6) elseif t == "release" and e.why == "slip" then J:recoil() elseif t == "playerFall" then J:gasp(2) elseif t == "late" then J:gasp(1.1) end
+	end
+	if t == "crack" then for _, j in S.jelly do j:gasp(0.8) end elseif t == "fail" then for _, j in S.jelly do j:gasp(2.5) end end
 	if t == "ready" then
 		rcp:hide()
 		hud:clearStamp()
@@ -141,7 +146,7 @@ function Play.start(info)
 	S = { info = info, g = g, duo = info.mode > 1, me = info.me, cam = Cam.new(), acc = 0, slow = 1, slowT = 0, t = 0, m = m, no = info.n or 0, hist = {}, out = {}, lead = 3, inbox = {}, first = info.first }
 	g.follow = S.duo
 	S.jelly = {}
-	for i, w in info.who do S.jelly[i] = Jelly.new(w.skin, m) end
+	for i, w in info.who do S.jelly[i] = Jelly.new(w.skin, m, i) end
 	S.haz = Hazards.new(g, m)
 	S.shop = Shop.new(S, m)
 	Fx.start(S, m)
@@ -226,6 +231,10 @@ local function tick()
 	local inp = {}
 	for _, p in g.players do inp[p.idx] = if p.idx == S.me then q else (p.net or EMPTY) end
 	g:step(inp)
+	for i, j in S.jelly do
+		local p = g:byIdx(i)
+		if p then j:tick(p, DT, g) end
+	end
 	if S.duo then
 		Sync.record(g, S.hist)
 		Sync.ease(g)

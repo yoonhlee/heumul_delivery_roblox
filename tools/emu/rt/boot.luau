@@ -665,6 +665,9 @@ local function frame(r, full)
 				if e ~= nil then p[k] = e end
 			end
 		end
+		if s.f.p.CFrame then
+			for _, c in s.ch do if S(c).c == "SpecialMesh" then p["@sph"] = true end end
+		end
 		if s.x and s.x.mesh then
 			p["@mesh"], p["@c"], p["@s"] = s.x.mesh, enc(s.x.c), enc(s.x.s)
 			r.live = r.live or {}
