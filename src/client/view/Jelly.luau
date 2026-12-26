@@ -48,6 +48,9 @@ function Jelly.new(skin, parent, idx)
 end
 
 -- ── 메시 몸 ──
+local glint
+local BUB, BSEG = 16, 7
+local Lighting = game:GetService("Lighting")
 function Jelly:_mesh()
 	local g, F, s = Body.geometry(), Body.face(), self.skin
 	local col = Body.colors(s)
@@ -58,11 +61,16 @@ function Jelly:_mesh()
 		if not seen[k] then seen[k] = em:AddColor(c, 1) end
 		return seen[k]
 	end
-	local function vert(p, n, c)
+	local function vert(p, n, c, own)
 		P[#P + 1] = em:AddVertex(p * 4)
 		N[#N + 1] = em:AddNormal(n)
-		C[#C + 1] = color(c)
+		C[#C + 1] = if own then em:AddColor(c, 1) else color(c)
 		return #P
+	end
+	local cv, cid = {}, {} -- 매 프레임 다시 칠할 색: 바탕색과 번호
+	local function paint(c)
+		cv[#cv + 1] = create(c.R, c.G, c.B)
+		cid[#cid + 1] = C[#C]
 	end
 	local function tri(a, b, c)
 		local f = em:AddTriangle(P[a], P[b], P[c])
@@ -73,12 +81,16 @@ function Jelly:_mesh()
 	local nb = #g.m.p
 	local idx, wt, lp, ln = table.create(nb), table.create(nb), table.create(nb), table.create(nb)
 	for i, p in g.m.p do
-		vert(p, g.m.n[i], col(p, g.m.n[i]))
+		local c0 = col(p, g.m.n[i])
+		vert(p, g.m.n[i], c0, true)
+		paint(c0)
 		local I, Wt, L = {}, {}, {}
 		for k, q in g.w[i] do I[k], Wt[k], L[k] = q[1], q[2], p - Body.REST[q[1]] end
 		idx[i], wt[i], lp[i], ln[i] = I, Wt, L, g.m.n[i]
 	end
 	for _, t in g.m.t do tri(t[1], t[2], t[3]) end
+	local zone = table.create(nb, 0)
+	for i, p in g.m.p do zone[i] = if p.y > 1.2 then 1 elseif p.y > 0.42 and p.y < 0.86 then 2 else 0 end
 	-- 얼굴 (머리뼈에 붙는다)
 	local f0 = #P
 	for i, q in F.p do vert(q[1], create(0, 0, 1), F.c[i]) end
@@ -92,7 +104,9 @@ function Jelly:_mesh()
 		for k = 0, SEGS do
 			for r = 0, RING - 1 do
 				local th = r / RING * 2 * pi
-				vert(create(cos(th) * 0.1 + (if a == 1 then 0.4 else -0.4), 0.9 - k * 0.04, sin(th) * 0.1), create(cos(th), 0, sin(th)), c1:Lerp(c2, 0.05 + 0.012 * k))
+				local c0 = c1:Lerp(c2, 0.05 + 0.012 * k)
+				vert(create(cos(th) * 0.1 + (if a == 1 then 0.4 else -0.4), 0.9 - k * 0.04, sin(th) * 0.1), create(cos(th), 0, sin(th)), c0, true)
+				paint(c0)
 			end
 		end
 		for k = 0, SEGS - 1 do
@@ -102,6 +116,23 @@ function Jelly:_mesh()
 				tri(v1, v2, v4) tri(v1, v4, v3)
 			end
 		end
+	end
+	-- 속기포: 살갗 바로 위에 뜬 작은 원판. 보는 쪽에 따라 조금씩 밀려 속에 든 것처럼 보인다
+	local b0, R = #P, Random.new(11)
+	local bub = {}
+	local cb = c1:Lerp(c2, 0.55)
+	for _ = 1, 400 do
+		if #bub >= BUB then break end
+		local i = R:NextInteger(1, nb)
+		local p = g.m.p[i]
+		if p.y < 0.22 or p.y > 1.42 or (p.z > 0.05 and p.y > 0.98 and abs(p.x) < 0.27) then continue end
+		local far = true
+		for _, q in bub do if mag(g.m.p[q.i] - p) < 0.16 then far = false end end
+		if not far then continue end
+		table.insert(bub, { i = i, r = 0.011 + 0.017 * R:NextNumber() ^ 2, d = 0.25 + 0.5 * R:NextNumber() })
+		local m = vert(p, g.m.n[i], cb)
+		for k = 1, BSEG do vert(p + create(0.01 * cos(k), 0.01 * sin(k), 0), g.m.n[i], cb) end
+		for k = 1, BSEG do tri(m, m + k, m + k % BSEG + 1) end
 	end
 	-- 메시의 크기가 늘 같도록 구석에 점 같은 세모 둘
 	for _, k in { 1, -1 } do
@@ -115,10 +146,50 @@ function Jelly:_mesh()
 	part.Parent = self.m
 	self.em, self.part = em, part
 	local move = table.move
-	local n = a0 + 2 * (SEGS + 1) * RING
+	local n = b0 + #bub * (BSEG + 1)
 	self.vid, self.nid = move(P, 1, n, 1, {}), move(N, 1, n, 1, {})
 	self.vp, self.vn = table.create(n, zero), table.create(n, zero)
-	self.sk = { idx = idx, wt = wt, lp = lp, ln = ln, nb = nb, f0 = f0, a0 = a0, face = F.p }
+	self.sk = { idx = idx, wt = wt, lp = lp, ln = ln, nb = nb, f0 = f0, a0 = a0, face = F.p, b0 = b0, bub = bub, cv = cv, cid = cid, cn = table.create(#cv, part.Color), inn = create(c2.R, c2.G, c2.B), zone = zone }
+	self.glints = { glint(self.m, 0.32, 0.30), glint(self.m, 0.36, 0.15) }
+end
+-- 또렷한 반사 한 점: 공 모양에 착 붙는 창문 꼴 조각. 가장자리로 갈수록 옅어지게 세 겹
+function glint(par, r, w)
+	local out = { r = r }
+	for k, q in { { 1, 0.82 }, { 0.72, 0.68 }, { 0.44, 0.35 } } do
+		local em = AssetService:CreateEditableMesh()
+		local c = em:AddColor(Color3.new(1, 1, 1), 1)
+		local V, NN = {}, {}
+		for i = 0, 6 do
+			for j = 0, 6 do
+				local x, y = i / 3 - 1, j / 3 - 1
+				-- 네모와 동그라미의 사이
+				local l = math.max(abs(x), abs(y))
+				if l > 0 then
+					local f = l / hyp(x, y)
+					f = 0.45 + 0.55 * f
+					x, y = x * f, y * f
+				end
+				local d = unit(create(x * w * q[1], y * w * 0.72 * q[1], 1))
+				V[i * 7 + j + 1], NN[i * 7 + j + 1] = em:AddVertex((d - create(0, 0, 1)) * (r + 0.004 * k) * 4 + create(0, 0, 0.016 * k)), em:AddNormal(d)
+			end
+		end
+		for i = 0, 5 do
+			for j = 0, 5 do
+				local a = i * 7 + j + 1
+				for _, t in { { a, a + 7, a + 8 }, { a, a + 8, a + 1 } } do
+					local f = em:AddTriangle(V[t[1]], V[t[2]], V[t[3]])
+					em:SetFaceNormals(f, { NN[t[1]], NN[t[2]], NN[t[3]] })
+					em:SetFaceColors(f, { c, c, c })
+				end
+			end
+		end
+		local p = AssetService:CreateMeshPartAsync(Content.fromObject(em), { CollisionFidelity = Enum.CollisionFidelity.Box, RenderFidelity = Enum.RenderFidelity.Precise })
+		p.Name, p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = "Glint", true, false, false, false, false
+		p.Color, p.Material, p.Transparency, p.Parent = Color3.new(1, 1, 1), Enum.Material.Neon, q[2], par
+		local lo = -(1 - unit(create(w * q[1], w * 0.72 * q[1], 1)).z) * (r + 0.004 * k) + 0.004 * k
+		out[k] = { p = p, z = (lo + 0.004 * k) * 0.5 }
+	end
+	return out
 end
 
 -- ── 부품 몸 ──
@@ -502,9 +573,76 @@ function Jelly:render(p, al)
 			pc, pr = c, r
 		end
 	end
+	self:_shine(C0, flat)
 	self.em:BatchSetValues(self.vid, vp)
 	self.em:BatchSetValues(self.nid, vn)
 	W.move(self.part, CFrame.new(W.pos(C0)))
+end
+
+-- 젤리답게: 얇은 가장자리는 맑고, 해 반대편 아랫배에는 속빛이 맺히고, 하늘 쪽은 뿌옇게 빛난다
+function Jelly:_shine(C0, flat)
+	local K, vp, vn = self.sk, self.vp, self.vn
+	local eye = W.back(workspace.CurrentCamera.CFrame.Position)
+	local V = unit(eye - (C0 + UP * 0.2), create(0, 0, 1))
+	local sd = Lighting:GetSunDirection()
+	local L = if sd.Y > 0.12 then create(sd.X, sd.Y, sd.Z) else create(-0.35, 0.8, 0.45)
+	L = unit(L + create(0, 0.25, 0))
+	local Hv = unit(unit(L + V) + V * 0.3)
+	local G = unit(L - V * dot(L, V)) -- 화면에서 본 해의 쪽
+	local cv, cn, inn = K.cv, K.cn, K.inn
+	local wht = (inn + one * 1.6) * (1 / 2.6)
+	local nb, zone = K.nb, K.zone
+	local gp, gw = { zero, zero }, { 0, 0 }
+	for i = 1, #cv do
+		local n = vn[if i <= nb then i else i - nb + K.a0]
+		local c = cv[i]
+		local e = 1 - min(1, abs(dot(n, V)))
+		c += (inn - c) * (0.14 + 0.50 * e * e * (0.3 + 0.7 * e))
+		local g = -dot(n, G)
+		if g > 0 then c += (inn - c) * (0.46 * g * g * min(1, e * 1.7)) end
+		local h = dot(n, Hv)
+		if h > 0.55 then
+			local q = (h - 0.55) / 0.45
+			c += (wht - c) * (0.34 * q * q)
+			if h > 0.88 and i <= nb and zone[i] > 0 then -- 반사점이 앉을 자리: 그쪽을 보는 살갗의 무게중심
+				q = (h - 0.88) * (h - 0.88)
+				local z = zone[i]
+				gp[z] += vp[i] * q
+				gw[z] += q
+			end
+		end
+		cn[i] = Color3.new(c.x, c.y, c.z)
+	end
+	self.em:BatchSetValues(K.cid, cn)
+	-- 속기포
+	local j = K.b0
+	for _, b in K.bub do
+		local n = unit(vn[b.i], UP)
+		local t = unit(cross(n, create(0.13, 1, 0.09)), create(1, 0, 0))
+		local u = cross(n, t)
+		local sh = (V - n * dot(V, n)) * (-b.d * 0.11)
+		local m = vp[b.i] * 0.25 + sh + n * 0.0045
+		local nv = dot(n, V)
+		local r = if flat then 0 else b.r * clamp(nv * 2.2 - 0.3, 0, 1)
+		j += 1
+		vp[j], vn[j] = m * 4, n
+		for k = 1, BSEG do
+			local a = k / BSEG * 2 * pi
+			j += 1
+			vp[j], vn[j] = (m + (t * cos(a) + u * sin(a)) * r) * 4, n
+		end
+	end
+	-- 반사점: 머리와 배의 둥근 면에서 빛이 되비치는 자리
+	local x = unit(cross(UP, Hv), create(1, 0, 0))
+	local y = cross(Hv, x)
+	for i, q in self.glints do
+		local on = gw[i] > 1e-6 and not flat
+		local p = if on then gp[i] * (0.25 / gw[i]) + C0 + Hv * 0.010 else C0
+		for _, g in ipairs(q) do
+			g.p.LocalTransparencyModifier = if on then 0 else 1
+			W.move(g.p, CFrame.fromMatrix(W.pos(p + Hv * g.z), x, y, Hv))
+		end
+	end
 end
 
 function Jelly:_renderParts(al, flat, bl)

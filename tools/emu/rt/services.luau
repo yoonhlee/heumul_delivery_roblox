@@ -199,6 +199,11 @@ return function(T, I, sched, geo)
 			end
 		end,
 	}
+	M.Lighting = { GetSunDirection = function(o) -- tools/viewer/sky.js 의 sunDir 와 같은 식
+		local t, a = o.ClockTime / 24 * math.pi * 2 - math.pi / 2, math.rad(o.GeographicLatitude)
+		local x, y = math.cos(t), math.sin(t)
+		return T.Vector3.new(x, y * math.cos(a), y * math.sin(a))
+	end }
 	M.Workspace = { GetServerTimeNow = function() return 1.79e9 + sched.now end, GetRealPhysicsFPS = function() return 60 end }
 	local MATID = {}
 	do -- 뷰어와 약속한 지형 재료 번호
