@@ -37,7 +37,7 @@ return {
 		bloom = { Intensity = 0.35, Size = 28, Threshold = 1.8 }, rays = { Intensity = 0.07, Spread = 0.7 },
 		clouds = { Cover = 0.45, Density = 0.35, Color = C("#fff8f0") },
 		water = { WaterColor = C("#1c6f6a"), WaterTransparency = 0.35, WaterReflectance = 0.6, WaterWaveSize = 0.1, WaterWaveSpeed = 12 },
-		ground = { Sandstone = C("#c8703f"), Sand = C("#e2b27c"), Rock = C("#b5623a"), Ground = C("#a9764c"), Grass = C("#8d9a4c") },
+		ground = { Sandstone = C("#b67a58"), Sand = C("#d9b086"), Rock = C("#a5684a"), Limestone = C("#c79470"), Ground = C("#a06a4b"), Grass = C("#8d9a4c") },
 	},
 	lobby = {
 		light = { ClockTime = 14.1, GeographicLatitude = 34, ColorShift_Top = C("#3a2a10") },

@@ -740,4 +740,21 @@ function M.build(G)
 	return G.place("canyon", "먼강", g, Enum.Material.SmoothPlastic, { far = true, refl = 0.15, shadow = false })
 end
 M.river = river
+-- 메시를 못 쓰는 게임: 밟는 곳마다 물리와 똑같은 판을 깔고, 벼랑길 옆은 사암 벽으로 막는다
+function M.plain()
+	local Def = require(Shared.sim.maps.Canyon)
+	local o = require(Shared.Config).ORIGIN.canyon
+	local par = Instance.new("Folder")
+	par.Name, par.Parent = "Ground", workspace.World.canyon
+	local MAT = { floor = { "#c49470", "Sandstone" }, sand = { "#d9a06a", "Sand" }, cliff = { "#a96f50", "Sandstone" } }
+	for i, b in Def.solids() do
+		local m = MAT[b.tag]
+		if not m or b.c.z > -0.2 then continue end
+		local p = Instance.new("Part")
+		p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery = true, false, false, false
+		p.Size = Vector3.new(b.h.x, b.h.y, b.h.z) * 8
+		p.CFrame = CFrame.new(o.x + b.c.x * 4, o.y + b.c.y * 4 - 0.03, o.z + b.c.z * 4) * (if b.ax then CFrame.fromAxisAngle(Vector3.new(b.ax.x, b.ax.y, b.ax.z), b.a) else CFrame.new())
+		p.Color, p.Material, p.Parent = Color3.fromHex(m[1]), Enum.Material[m[2]], par
+	end
+end
 return M

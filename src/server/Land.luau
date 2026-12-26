@@ -37,7 +37,7 @@ local function carve(o, r, h, pick, sea, breathe)
 					lo, hi = min(lo, y), max(hi, y)
 				end
 			end
-			local y0, y1 = floor(lo) - 3, floor(max(hi, sea or -1e9)) + 2
+			local y0, y1 = floor(lo) - 4, floor(max(hi, sea or -1e9)) + 2
 			local ny = y1 - y0
 			local SM, SO, LO = table.create(nx), table.create(nx), table.create(nx)
 			for i = 1, nx do
@@ -49,7 +49,7 @@ local function carve(o, r, h, pick, sea, breathe)
 					local gx, gz = H[q + nz + 2] - H[q - nz - 2], H[q + 1] - H[q - 1]
 					local sl = math.sqrt(gx * gx + gz * gz) * 0.5
 					local top, body = pick(cx + i - 0.5, cz + k - 0.5, y, sl)
-					local floorY = min(y, H[q + nz + 2], H[q - nz - 2], H[q + 1], H[q - 1]) - 2.5
+					local floorY = min(y, H[q + nz + 2], H[q - nz - 2], H[q + 1], H[q - 1], H[q + nz + 3], H[q + nz + 1], H[q - nz - 1], H[q - nz - 3]) - 3.5
 					for j = 1, ny do
 						local b0 = y0 + j - 1
 						local s = clamp(y - b0, 0, 1)
@@ -129,27 +129,17 @@ function BUILD.snow(o)
 	end, nil, true)
 end
 function BUILD.canyon(o)
-	local cut = require(Maps.Canyon).terrainCut
-	local function h(x, z)
-		local y = cut(x, z)
-		local m = outside(x, z, { -40, 84, -78, 26 })
-		if m > 0 then
-			local k = fbm(x * 0.03 + 1, z * 0.03 + 4, 3) * 2
-			y += (sm(6, 12, m + k * 6) * 7 + sm(20, 26, m + k * 9) * 9) * (if abs(z + 47) < 12 then sm(5, 14, abs(z + 47)) else 1)
-		end
-		if y > 0.5 then y += fbm(x * 0.14, z * 0.14, 3) * 0.8 * (1 - exp(-outside(x, z, { -4, 58, -33, 16 }) * 0.3)) end
-		return max(y - 0.1, -5)
-	end
-	carve(o, { -80, 128, -124, 64 }, h, function(x, z, y, sl)
+	-- 빚은 땅과 같은 식을 쓰되, 한 칸이 1미터라 길은 단단한 판(Plain)으로 따로 깐다
+	local H = require(script.Parent.ground.canyon).H
+	carve(o, { -80, 128, -124, 64 }, function(x, z) return max(H(x, z) - 0.3, -5) end, function(x, z, y, sl)
 		local n = fbm(x * 0.12, z * 0.12, 2)
 		if sl > 0.85 + n * 0.4 then -- 절벽의 켜: 높이마다 다른 색
 			local b = (y + n * 1.2 + fbm(x * 0.05, z * 0.05, 1) * 2) % 4.6
-			local c = if b < 1.5 then M.Sandstone elseif b < 2.1 then M.Limestone elseif b < 3.7 then M.Rock else M.Ground
+			local c = if b < 2.4 then M.Sandstone elseif b < 2.9 then M.Limestone else M.Ground
 			return c, c
 		end
 		if y < 0.9 + n * 0.5 then return M.Sand, M.Sand end
-		if y < 2.2 + n * 1.5 and n > 0 then return M.Grass, M.Ground end
-		if n > 0.26 then return M.Sandstone, M.Sandstone end
+		if y < 2.2 + n * 1.5 and n > 0.12 then return M.Grass, M.Ground end
 		return M.Sand, M.Sandstone
 	end, 0, true)
 end
