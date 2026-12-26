@@ -6,7 +6,7 @@ local floor, abs, min, max = math.floor, math.abs, math.min, math.max
 local CELL, SKIN = 16, 1.1 -- 스터드
 local Peek = {}
 -- 통째로 비쳐야 하는 것: 대문 지붕 (미터 상자: 낮은 끝, 높은 끝)
-local ONE = { hill = { { vector.create(5.6, 8.3, -35), vector.create(12.4, 10.8, -28.2) } } }
+local ONE = { hill = { { vector.create(7.2, 10.2, -35), vector.create(10.8, 11.8, -28.2) } } }
 local grids = {} -- 동네마다 한 번만 만든다
 
 local function add(G, p: BasePart)

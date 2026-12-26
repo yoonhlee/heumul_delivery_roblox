@@ -30,6 +30,7 @@ local camera = workspace.CurrentCamera
 Play.home = nil -- 광장으로 돌아가는 일은 밖에서 정한다
 Play.pickMap = nil
 
+local rest -- 쉬는 화면
 local function again(kind)
 	if not S or S.g.phase ~= "receipt" or not rcp.ready then return end
 	if S.duo then
@@ -255,7 +256,6 @@ function Play.snapshot(b)
 end
 
 -- 화면 기준 입력을 세상 방향으로
-local rest -- 쉬는 화면
 local function mine()
 	if rest and rest.open then return { x = 0, z = 0, jump = false, grab = S.g:byIdx(S.me) ~= nil and S.g:byIdx(S.me).grips ~= nil, giveup = false } end
 	if S.bot then
