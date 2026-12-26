@@ -9,6 +9,7 @@ export default function () {
   const big = (p) => Math.max(...p.s);
   for (const p of r.prims) {
     if (p.tag === 'wh' || p.k === 'rock') continue; // 바위는 땅에 심는다
+    if (p.k === 'tube' && p.tag !== 'wh' && p.pts.some(([x, y, z]) => Math.abs(x) < 7 && z > 0 && z < 15.5 && y < 19.6)) continue; // 창고를 뚫고 가는 전깃줄
     if (p.k === 'tube' && p.m === 1) { // 테트라포드: 하나 걸러 하나, 굵은 막대로
       const y = p.M[13]; if (y < -1.6) continue; k.abs(p.M, () => k.rod(p.pts[0], p.pts[2], 0.31, '#b3aea2', 'Concrete', { keep: 1 })); continue; }
     prim(k, p, mats, (q) => {

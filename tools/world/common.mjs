@@ -7,8 +7,8 @@ export const TRIM = '#f6f3ea';
 
 export function windowUnit(k, w, h, R, near = true) {
   const fr = R() < 0.8 ? '#f7f5ef' : '#7b6a5a', z = 0.05;
-  if (!near) { k.box(0, 0, 0.03, w, h, 0.08, '#2a4058', 'SmoothPlastic', { shadow: 0 }); return; }
-  k.box(0, 0, z, w, h, 0.14, fr); const iw = (w - 0.07 * 3) / 2, ih = h - 0.14; for (const s of [-1, 1]) k.box(s * (iw / 2 + 0.035), 0, z + 0.022, iw, ih, 0.12, '#2b4a66', 'Glass', { refl: 0.18, shadow: 0 });
+  if (!near) { k.box(0, 0, 0.03, w, h, 0.08, '#414b58', 'SmoothPlastic', { shadow: 0 }); return; }
+  k.box(0, 0, z, w, h, 0.14, fr); const iw = (w - 0.07 * 3) / 2, ih = h - 0.14; for (const s of [-1, 1]) k.box(s * (iw / 2 + 0.035), 0, z + 0.022, iw, ih, 0.12, '#414b58', 'SmoothPlastic', { refl: 0.1, shadow: 0 });
   const c = R(); if (c < 0.42) { const cc = ['#efe0d0', '#d5e4e8', '#f2d2cd', '#e4eacf'][Math.floor(R() * 4)]; for (const s of c < 0.26 ? [-1, 1] : [-1]) k.box(s * (w / 2 - 0.07 - iw * 0.21), 0, z + 0.028, iw * 0.42, ih, 0.12, cc, 'Fabric', { shadow: 0 }); }
   k.box(0, -h / 2 - 0.05, 0.12, w + 0.18, 0.09, 0.28, '#e2ddd1', 'Concrete');
 }

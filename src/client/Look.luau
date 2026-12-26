@@ -14,7 +14,7 @@ end
 local function put(o, t) for k, v in t do o[k] = v end end
 function Look.set(id)
 	if Look.now == id then return end
-	Look.now = id
+	Look.now, Look.k = id, nil
 	local q = Looks[id]
 	put(Lighting, Looks.DAY)
 	put(Lighting, q.light)
@@ -27,5 +27,15 @@ function Look.set(id)
 	sky.SunAngularSize, sky.MoonAngularSize, sky.StarCount = 12, 9, if id == "neon" then 900 else 0
 	put(Terrain, q.water)
 	for m, c in q.ground do Terrain:SetMaterialColor(Enum.Material[m], c) end
+end
+-- 창고 안에서는 등불에 물든 따뜻한 그늘, 밖에서는 하늘빛 그늘
+local ROOM = { hill = "#d2c4ae", snow = "#d2c4ae", neon = "#a8987f", canyon = "#d2c2aa" }
+function Look.room(k: number)
+	local q = Looks[Look.now]
+	if not q or not ROOM[Look.now] then return end
+	k = math.floor(math.clamp(k, 0, 1) * 24 + 0.5) / 24
+	if Look.k == k then return end
+	Look.k = k
+	Lighting.Ambient = (q.light.Ambient or Looks.DAY.Ambient):Lerp(Color3.fromHex(ROOM[Look.now]), k)
 end
 return Look

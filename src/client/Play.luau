@@ -14,6 +14,7 @@ local Cargo, Jelly, Hazards = require(script.Parent.view.Cargo), require(script.
 local Audio = require(script.Parent.Audio)
 local Fx = require(script.Parent.view.Fx)
 local Shop = require(script.Parent.view.Shop)
+local Look = require(script.Parent.Look)
 local clamp, exp, min, max = math.clamp, math.exp, math.min, math.max
 local DT = Game.DT
 local HPUP = { giraffe = 2.4, cake = 2.35, sloth = 2.35, fridge = 2.55, fish = 1.6, glass = 2.45 }
@@ -67,6 +68,7 @@ local function event(e)
 	Fx.event(e, S)
 	Audio.event(e, S)
 	S.shop:event(e, S)
+	S.haz:event(e, S)
 	local t = e.t
 	local J = e.p and S.jelly[e.p]
 	if J then
@@ -179,6 +181,7 @@ function Play.start(info)
 	end
 	hud:setHp(100, false)
 	Audio.scene(info.map)
+	Look.set(info.map)
 	if not S.duo then
 		g:startRound()
 		Net.Ev:FireServer("round")
@@ -205,6 +208,7 @@ function Play.stop()
 	hud.name.Position = UDim2.new(0.5, 0, 0, -90)
 	for i = 1, 2 do hud.tags[i].Visible = false end
 	hud.g.Enabled = false
+	Look.set("lobby")
 end
 function Play.quit()
 	if not S then return end
@@ -252,6 +256,7 @@ local function tick()
 		local p = g:byIdx(i)
 		if p then j:tick(p, DT, g) end
 	end
+	S.haz:tick(DT, S)
 	if S.cv and g.cargo == S.cv0 and g.cargo then S.cv:tick(DT) end
 	if S.shards then S.shards:tick(DT) end
 	if S.duo then
@@ -341,7 +346,7 @@ function Play.frame(dt: number)
 		end
 	end
 	if #act == 0 then for _, j in S.jelly do if j.at then table.insert(act, j.at) end end end
-	S.haz:render(a, sdt, g)
+	S.haz:render(a, sdt, g, S)
 	S.shop:render(sdt, g)
 	Fx.render(sdt, dt, S)
 	W.flush()
@@ -355,6 +360,7 @@ function Play.frame(dt: number)
 	camera.FieldOfView = F
 	camera.CFrame = CFrame.lookAt(W.pos(P), W.pos(A)) * CFrame.Angles(0, 0, roll)
 	camera.Focus = CFrame.new(W.pos(A))
+	Look.room((P.z + 2) / 7)
 	-- 글자
 	hud:update(dt)
 	local play = g.phase == "carry" and S.cv ~= nil
