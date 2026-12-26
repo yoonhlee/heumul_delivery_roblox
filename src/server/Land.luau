@@ -155,6 +155,36 @@ end
 function BUILD.neon() end
 
 local WATER = {}
+-- 협곡의 강: 빚은 땅의 높이가 물보다 낮은 칸에만 물을 채운다
+function WATER.canyon(o)
+	local G = require(script.Parent.ground.canyon)
+	local x0, x1, z0, z1, N = -136, 184, -76, -6, 40
+	for cx = x0, x1 - 1, N do
+		for cz = z0, z1 - 1, N do
+			local nx, nz = min(N, x1 - cx), min(N, z1 - cz)
+			local mat, occ, any = table.create(nx), table.create(nx), false
+			for i = 1, nx do
+				mat[i], occ[i] = {}, {}
+				for j = 1, 4 do mat[i][j], occ[i][j] = table.create(nz, M.Air), table.create(nz, 0) end
+				local x = cx + i - 0.5
+				local r = G.river(x)
+				for k = 1, nz do
+					local z = cz + k - 0.5
+					if abs(z - r) > 16 and not (x > -2 and x < 26 and z > r) then continue end
+					if G.H(x, z) < 0.7 then
+						any = true
+						for j = 1, 4 do mat[i][j][k], occ[i][j][k] = M.Water, 1 end
+					end
+				end
+			end
+			if any then
+				local a = Vector3.new(o.x + cx * 4, o.y - 16, o.z + cz * 4)
+				T:WriteVoxels(Region3.new(a, a + Vector3.new(nx, 4, nz) * 4), 4, mat, occ)
+			end
+			task.wait()
+		end
+	end
+end
 function Land.build()
 	for id, f in BUILD do
 		if workspace.World:FindFirstChild(id) then

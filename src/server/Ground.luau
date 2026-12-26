@@ -170,6 +170,143 @@ function Ground.rough(m, r)
 	m.p, m.n = Q, F
 	return m
 end
+-- 층진 벼랑: 삼각형을 지층 높이마다 가로로 자른 뒤 층마다 다르게 내밀고 칠한다. 그래서 층의 경계가 또렷하다.
+-- r: w(p)→지층 높이, levels(오름차순), d(p,n)→튀어나온 정도, col(p,n,d)→색
+function Ground.slice(m, r)
+	local P, N, C, T = m.p, m.n, m.c, m.t
+	local Lv, W = r.levels, table.create(#P)
+	for i, p in P do W[i] = r.w(p) end
+	local rim = {}
+	do
+		local E = {}
+		for _, t in T do
+			for k = 1, 3 do
+				local a, b = t[k], t[k % 3 + 1]
+				local key = min(a, b) * 1048576 + max(a, b)
+				E[key] = (E[key] or 0) + 1
+			end
+		end
+		for key, c in E do if c == 1 then rim[key // 1048576], rim[key % 1048576] = true, true end end
+	end
+	local nL, L0, L1 = #Lv, Lv[1], Lv[#Lv]
+	-- w 보다 높은 첫 층 번호
+	local function above(w)
+		if w < L0 then return 1 end
+		if w >= L1 then return nL + 1 end
+		local a, b = 1, nL
+		while b - a > 1 do
+			local c = (a + b) // 2
+			if Lv[c] > w then b = c else a = c end
+		end
+		return b
+	end
+	local out, seen = {}, {}
+	local EPS = 0.012
+	local function mid(a, b, l)
+		if a > b then a, b = b, a end
+		local key = a * 1048576 + b
+		local q = seen[key]
+		if not q then
+			q = {}
+			seen[key] = q
+		end
+		if not q[l] then
+			local t = (Lv[l] - W[a]) / (W[b] - W[a])
+			local v = m:v(P[a] + (P[b] - P[a]) * t, norm(N[a] + (N[b] - N[a]) * t), C[a])
+			W[v] = Lv[l]
+			if rim[a] and rim[b] then rim[v] = true end
+			q[l] = v
+		end
+		return q[l]
+	end
+	local function cut(a, b, c)
+		while true do
+			-- a 가 가장 낮은 점이 되게 돌린다
+			if W[b] < W[a] and W[b] <= W[c] then a, b, c = b, c, a elseif W[c] < W[a] and W[c] < W[b] then a, b, c = c, a, b end
+			local l = above(W[a] + EPS)
+			if l > nL or Lv[l] >= max(W[b], W[c]) - EPS then
+				table.insert(out, { a, b, c })
+				return
+			end
+			local h = Lv[l]
+			local ub, uc = W[b] > h + EPS, W[c] > h + EPS
+			if ub and uc then
+				local x, y = mid(a, b, l), mid(a, c, l)
+				table.insert(out, { a, x, y })
+				cut(x, b, c)
+				a, b, c = x, c, y
+			elseif ub then
+				local x = mid(a, b, l)
+				if W[c] > h - EPS then
+					table.insert(out, { a, x, c })
+					a, b, c = x, b, c
+				else
+					local y = mid(b, c, l)
+					table.insert(out, { a, x, y }) table.insert(out, { a, y, c })
+					a, b, c = x, b, y
+				end
+			else
+				local x = mid(a, c, l)
+				if W[b] > h - EPS then
+					table.insert(out, { a, b, x })
+					a, b, c = x, b, c
+				else
+					local y = mid(b, c, l)
+					table.insert(out, { a, b, y }) table.insert(out, { a, y, x })
+					a, b, c = x, y, c
+				end
+			end
+		end
+	end
+	for i, t in T do
+		cut(t[1], t[2], t[3])
+		if i % 300 == 0 then breathe() end
+	end
+	-- 자리를 옮긴다
+	local e = 0.05
+	local nP = #P
+	local Q, F, D = table.create(nP), table.create(nP), table.create(nP, 0)
+	for i = 1, nP do
+		local p, n = P[i], N[i]
+		if rim[i] and not (r.open and r.open(p)) then
+			F[i], Q[i] = n, p
+		else
+			local d = r.d(p, n)
+			local g = create(r.d(p + create(e, 0, 0), n) - d, r.d(p + create(0, e, 0), n) - d, r.d(p + create(0, 0, e), n) - d) / e
+			local s2 = vector.magnitude(g)
+			if s2 > 1.6 then g *= 1.6 / s2 end
+			g -= n * vector.dot(g, n)
+			F[i], Q[i], D[i] = norm(n - g), p + n * d, d
+		end
+		if i % 300 == 0 then breathe() end
+	end
+	-- 층마다 점을 따로 둔다: 경계에서 색이 딱 끊기고, 층의 위아래가 둥글게 말린다
+	local o, id = Mesh.new(), {}
+	local UP, puff = create(0, 1, 0), r.puff or 0.45
+	for i, t in out do
+		local lo = min(W[t[1]], W[t[2]], W[t[3]])
+		local b = above(lo + EPS * 1.5)
+		local w0, w1 = Lv[b - 1] or lo - 1, Lv[b] or lo + 1
+		local k3 = {}
+		for k = 1, 3 do
+			local v = t[k]
+			local key = v * 1024 + b
+			local q = id[key]
+			if not q then
+				local up = if W[v] <= w0 + EPS then -1 elseif W[v] >= w1 - EPS then 1 else 0
+				local n = F[v]
+				local st = 1 - math.abs(n.y)
+				n = norm(n + UP * (up * puff * st))
+				q = o:v(Q[v], n, r.col(P[v], n, D[v], (w0 + w1) / 2, up))
+				id[key] = q
+			end
+			k3[k] = q
+		end
+		o.t[i] = k3
+		if i % 300 == 0 then breathe() end
+	end
+	return o
+end
 -- g: xs, zs, H(x,z)→높이,딸린 값들, shade(x,y,z,n,cav,딸린 값들)→(0보다 크면 가 재료, 가 색, 나 색), warp, matA, matB, far(거리), c(가운데)
 function Ground.grid(id, g)
 	local xs, zs = g.xs, g.zs
@@ -212,6 +349,13 @@ function Ground.grid(id, g)
 		return o
 	end
 	local cx, cz = cuts(xs, g.cells or 90), cuts(zs, g.cells or 90)
+	local tier = {} -- 조각마다 얼마나 곱게 다듬을지
+	if g.tier then
+		for a = 1, #cx - 1 do
+			tier[a] = {}
+			for b = 1, #cz - 1 do tier[a][b] = g.tier(xs[cx[a]], xs[cx[a + 1]], zs[cz[b]], zs[cz[b + 1]]) end
+		end
+	end
 	local ok = true
 	for a = 1, #cx - 1 do
 		for b = 1, #cz - 1 do
@@ -267,8 +411,21 @@ function Ground.grid(id, g)
 			end
 			breathe()
 			local far = near > g.far
-			local ro = if far then g.roughFar else g.rough
-			if ro then B = Ground.rough(B, ro) end
+			local ro = if g.tier then g.roughs[tier[a][b]] elseif far then g.roughFar else g.rough
+			if g.tier and ro then
+				-- 이웃 조각과 곱기가 같은 변은 함께 움직여도 틈이 나지 않는다
+				local t0, X0, X1, Z0, Z1 = tier[a][b], P[(cz[b] - 1) * X + cx[a]], P[(cz[b] - 1) * X + cx[a + 1]], P[(cz[b] - 1) * X + cx[a]], P[(cz[b + 1] - 1) * X + cx[a]]
+				local w, e, u, d = a > 1 and tier[a - 1][b] == t0, a < #cx - 1 and tier[a + 1][b] == t0, b > 1 and tier[a][b - 1] == t0, b < #cz - 1 and tier[a][b + 1] == t0
+				ro.open = if t0 > 2 then nil else function(p)
+					local ok = false
+					if p.x < X0.x + 1e-3 then if not w then return false end ok = true end
+					if p.x > X1.x - 1e-3 then if not e then return false end ok = true end
+					if p.z < Z0.z + 1e-3 then if not u then return false end ok = true end
+					if p.z > Z1.z - 1e-3 then if not d then return false end ok = true end
+					return ok
+				end
+			end
+			if ro then B = (if ro.levels then Ground.slice else Ground.rough)(B, ro) end
 			ok = Ground.place(id, `땅{a}_{b}`, A, g.matA, g.optA or { far = far }) and Ground.place(id, `벽{a}_{b}`, B, g.matB, g.optB or { far = far })
 			if not ok then return false end
 		end
@@ -281,6 +438,6 @@ function Ground.build(id)
 	if not src or not workspace.World:FindFirstChild(id) then return false end
 	if Plants.mesh == nil then Plants.forge("시험", function() local m = Mesh.new() m:blob(vector.zero, vector.one, 0, Color3.new(1, 1, 1)) return m end) end
 	if not Plants.mesh then return false end
-	return require(src).build(Ground)
+	return require(src).build(Ground, Plants)
 end
 return Ground
