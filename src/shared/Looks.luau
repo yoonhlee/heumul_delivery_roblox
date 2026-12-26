@@ -22,8 +22,8 @@ return {
 		ground = { Snow = C("#eef4ff"), Rock = C("#7d8494"), Glacier = C("#a9d5ee"), Ice = C("#a9d8f0"), Ground = C("#8b7a68") },
 	},
 	neon = {
-		light = { ClockTime = 0, GeographicLatitude = 20, Brightness = 1.2, Ambient = C("#3b3350"), OutdoorAmbient = C("#3a3358"), EnvironmentDiffuseScale = 0.5, EnvironmentSpecularScale = 1, ColorShift_Top = C("#000000") },
-		air = { Density = 0.34, Offset = 0, Color = C("#4a2f63"), Decay = C("#2a1c44"), Glare = 0, Haze = 2.2 },
+		light = { ClockTime = 0, GeographicLatitude = 20, Brightness = 1.4, Ambient = C("#85768f"), OutdoorAmbient = C("#8b7a94"), EnvironmentDiffuseScale = 0.5, EnvironmentSpecularScale = 1, ColorShift_Top = C("#000000") },
+		air = { Density = 0.24, Offset = 0, Color = C("#6a4080"), Decay = C("#3a2458"), Glare = 0, Haze = 1.6 },
 		cc = { Brightness = 0.02, Contrast = 0.14, Saturation = 0.18, TintColor = C("#fff4ff") },
 		bloom = { Intensity = 0.8, Size = 30, Threshold = 1.1 }, rays = { Intensity = 0, Spread = 0.5 },
 		clouds = { Cover = 0.7, Density = 0.6, Color = C("#4b3f6b") },

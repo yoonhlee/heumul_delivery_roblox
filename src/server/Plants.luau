@@ -132,6 +132,7 @@ function Plants.grow(id)
 		if i % 60 == 0 then task.wait() end
 	end
 	if d.spruces then Plants.winter(d, id, at, isNear, R, root) end
+	if d.towers then Plants.city(d, id, R, root) end
 	root.Parent = w
 end
 -- 눈꽃 산장: 가문비 숲, 지붕 눈, 고드름, 눈 앉은 바위
@@ -246,5 +247,59 @@ function Plants.winter(d, id, at, isNear, R, root)
 		local m = forge("마른풀" .. v, function() return Flora.grass(v * 3, { 0.42, 0.32, 0.17 }, { 0.80, 0.64, 0.36 }) end)
 		if m then put(m, at(t[1], t[2], t[3], R:NextNumber(0, 6.28)), t[4] * 1.5, root, nil, M.SmoothPlastic, false) end
 	end
+end
+-- 네온 야시장: 먼 고층 건물의 불 켜진 창. 색마다 메시 한 장
+function Plants.city(d, id, R, root)
+	local v3 = vector.create
+	local O = Config.ORIGIN[id]
+	local origin = V3(O.x, O.y, O.z)
+	local TINT = { "#b87a3e", "#8296ac", "#a84470", "#6b431f" }
+	local white = Color3.new(1, 1, 1)
+	local bag = {}
+	local function flush(i)
+		local m = bag[i]
+		bag[i] = nil
+		local p = m and #m.t > 0 and m:bake("먼 창")
+		if p then
+			p.CFrame = CF(origin + p:GetAttribute("Off"))
+			p.Material, p.Color, p.CastShadow = M.Neon, Color3.fromHex(TINT[i]), false
+			p.Parent = root
+		end
+	end
+	for n, t in d.towers do
+		local x, y, z, w, h, dd = t[1], t[2], t[3], t[4], t[5], t[6]
+		-- 길 쪽을 보는 두 면만
+		local sx, sz = if x > 22 then -1 else 1, if z > -22 then -1 else 1
+		local dist = math.sqrt((x - 22) ^ 2 + (z + 22) ^ 2)
+		local cw, ch = if dist > 150 then 2.6 else 1.9, 3.3
+		for _, f in { { v3(0, 0, sz), v3(1, 0, 0), w, dd }, { v3(sx, 0, 0), v3(0, 0, 1), dd, w } } do
+			local nn, u, l, off = f[1], f[2], f[3], f[4]
+			for j = 1, math.floor(h / ch) - 1 do
+				local dark = R:NextNumber() < 0.35
+				for i = 0, math.floor(l / cw) - 1 do
+					if R:NextNumber() < (if dark then 0.08 else 0.30) then
+						local c = v3(x, y - h / 2 + (j + 0.5) * ch, z) + nn * (off / 2 + 0.06) + u * ((i + 0.5) * cw - l / 2)
+						local k = R:NextNumber()
+						local q = if k < 0.42 then 1 elseif k < 0.62 then 2 elseif k < 0.68 then 3 else 4
+						if Plants.mesh == false then
+							if dist < 130 and R:NextNumber() < 0.1 then part(root, Enum.PartType.Block, V3(math.abs(u.x) * cw * 0.66 + 0.05, 1.7, math.abs(u.z) * cw * 0.66 + 0.05) * S, CF(origin + c * S), Color3.fromHex(TINT[q]), M.Neon) end
+							continue
+						end
+						local m = bag[q]
+						if not m then
+							m = Mesh.new()
+							bag[q] = m
+						end
+						local a, b = u * (cw * 0.33), v3(0, 0.85, 0)
+						local v1, v2, v4, v5 = m:v(c - a - b, nn, white), m:v(c + a - b, nn, white), m:v(c + a + b, nn, white), m:v(c - a + b, nn, white)
+						if vector.dot(vector.cross(a, b), nn) > 0 then m:tri(v1, v2, v4) m:tri(v1, v4, v5) else m:tri(v1, v4, v2) m:tri(v1, v5, v4) end
+						if #m.t > 18000 then flush(q) end
+					end
+				end
+			end
+		end
+		if n % 20 == 0 then task.wait() end
+	end
+	for i = 1, 4 do flush(i) end
 end
 return Plants

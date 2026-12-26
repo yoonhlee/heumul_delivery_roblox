@@ -269,7 +269,7 @@ function Ground.grid(id, g)
 			local far = near > g.far
 			local ro = if far then g.roughFar else g.rough
 			if ro then B = Ground.rough(B, ro) end
-			ok = Ground.place(id, `땅{a}_{b}`, A, g.matA, { far = far }) and Ground.place(id, `벽{a}_{b}`, B, g.matB, { far = far })
+			ok = Ground.place(id, `땅{a}_{b}`, A, g.matA, g.optA or { far = far }) and Ground.place(id, `벽{a}_{b}`, B, g.matB, g.optB or { far = far })
 			if not ok then return false end
 		end
 	end
