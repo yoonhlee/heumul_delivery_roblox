@@ -14,9 +14,10 @@ local Cargo, Jelly, Hazards = require(script.Parent.view.Cargo), require(script.
 local Audio = require(script.Parent.Audio)
 local Fx = require(script.Parent.view.Fx)
 local Shop = require(script.Parent.view.Shop)
-local Look = require(script.Parent.Look)
+local Look, Weather = require(script.Parent.Look), require(script.Parent.Weather)
 local clamp, exp, min, max = math.clamp, math.exp, math.min, math.max
 local DT = Game.DT
+local WX = { snow = "snow", neon = "rain", canyon = "dust" }
 local HPUP = { giraffe = 2.4, cake = 2.35, sloth = 2.35, fridge = 2.55, fish = 1.6, glass = 2.45 }
 local TALL = { giraffe = 2.6, sloth = 0.3, fridge = 0.3, glass = 0.2, cake = 0, fish = 0 }
 
@@ -182,6 +183,7 @@ function Play.start(info)
 	hud:setHp(100, false)
 	Audio.scene(info.map)
 	Look.set(info.map)
+	Weather.set(WX[info.map])
 	if not S.duo then
 		g:startRound()
 		Net.Ev:FireServer("round")
@@ -209,6 +211,7 @@ function Play.stop()
 	for i = 1, 2 do hud.tags[i].Visible = false end
 	hud.g.Enabled = false
 	Look.set("lobby")
+	Weather.set(nil)
 end
 function Play.quit()
 	if not S then return end
@@ -361,6 +364,7 @@ function Play.frame(dt: number)
 	camera.CFrame = CFrame.lookAt(W.pos(P), W.pos(A)) * CFrame.Angles(0, 0, roll)
 	camera.Focus = CFrame.new(W.pos(A))
 	Look.room((P.z + 2) / 7)
+	Weather.step(camera.CFrame.Position, W.pos(vector.create(0, 0, 0)).Z)
 	-- 글자
 	hud:update(dt)
 	local play = g.phase == "carry" and S.cv ~= nil

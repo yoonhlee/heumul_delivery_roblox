@@ -1,7 +1,7 @@
 --!nonstrict
 -- 나무·덤불·풀·바위 심기. 메시 API 가 켜져 있으면 빚은 메시를, 꺼져 있으면 부품으로 만든 나무를 심는다.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-local Config, Flora = require(Shared.Config), require(Shared.Flora)
+local Config, Flora, Frost, Mesh = require(Shared.Config), require(Shared.Flora), require(Shared.Frost), require(Shared.Mesh)
 local M, V3, CF = Enum.Material, Vector3.new, CFrame.new
 local Plants = { mesh = nil }
 local S = 4
@@ -131,6 +131,120 @@ function Plants.grow(id)
 		else part(root, Enum.PartType.Ball, V3(1, 1, 1) * math.min(q[4], q[5], q[6]) * 8, cf, c, M.Rock) end
 		if i % 60 == 0 then task.wait() end
 	end
+	if d.spruces then Plants.winter(d, id, at, isNear, R, root) end
 	root.Parent = w
+end
+-- 눈꽃 산장: 가문비 숲, 지붕 눈, 고드름, 눈 앉은 바위
+function Plants.winter(d, id, at, isNear, R, root)
+	local v3 = vector.create
+	local O = Config.ORIGIN[id]
+	local origin = V3(O.x, O.y, O.z)
+	local function whole(name, m, mat, o) -- 제자리에 바로 놓는 메시
+		if Plants.mesh == false or #m.t == 0 then return nil end
+		local p = m:bake(name)
+		if not p then return nil end
+		p.CFrame = CF(origin + p:GetAttribute("Off"))
+		p.Material = mat
+		p.Transparency, p.CastShadow = o and o.t or 0, not (o and o.t)
+		p.Parent = o and o.par or root
+		return p
+	end
+	-- 지붕과 난간에 얹힌 눈
+	local pile = Mesh.new()
+	for i, q in d.slabs do
+		local a, b, c, up = v3(q[1], q[2], q[3]), v3(q[4], q[5], q[6]), v3(q[7], q[8], q[9]), v3(q[13], q[14], q[15])
+		if Plants.mesh ~= false then
+			Frost.slab(pile, a, b, c, q[10], math.max(q[11], 0.2) * (if q[10] > 0.3 then 1.5 else 1.2), q[12], up, q[16], q[17])
+			if #pile.t > 9000 or i == #d.slabs then
+				whole("눈", pile, M.Snow)
+				pile = Mesh.new()
+			end
+		else
+			local u, w = b - a, c - a
+			local mid, n = (b + c) * 0.5 + up * q[10] * 0.35, vector.cross(w, u)
+			local cf = CFrame.lookAt(origin + mid * S, origin + (mid + w) * S, n * (if vector.dot(n, up) < 0 then -1 else 1))
+			part(root, Enum.PartType.Block, V3(vector.magnitude(u), q[10] * 0.8, vector.magnitude(w)) * S, cf, Color3.fromHex("#eef3fb"), M.Snow)
+		end
+		if i % 6 == 0 then task.wait() end
+	end
+	local ic = Mesh.new()
+	for i, q in d.icicles do Frost.icicles(ic, v3(q[1], q[2], q[3]), v3(q[4], q[5], q[6]), q[7], i * 3) end
+	whole("고드름", ic, M.Ice, { t = 0.22 })
+	-- 바위
+	for i, q in d.frocks do
+		local big = math.max(q[4], q[5], q[6])
+		local v = R:NextInteger(1, 4)
+		local key = `눈바위{if big > 1 then "A" else "B"}{v}`
+		local rk, sn
+		if Plants.mesh ~= false then
+			if cache[key] == nil then
+				local a, b = Frost.rock(v * 13 + (if big > 1 then 5 else 0), if big > 1 then 4 else 3)
+				rk, sn = forge(key, function() return a end), forge(key .. "s", function() return b end)
+			else rk, sn = cache[key], cache[key .. "s"] end
+		end
+		local cf = at(q[1], q[2], q[3], R:NextNumber(0, 6.28))
+		if rk and sn then
+			for k, t in { rk, sn } do
+				local sz = V3(q[4], q[5], q[6])
+				local p = put(t, cf, 1, root, nil, if k == 1 then M.Rock else M.Snow, k == 1)
+				p.Size = t.Size * sz
+				p.CFrame = cf * CF(t:GetAttribute("Off") * sz)
+			end
+		else part(root, Enum.PartType.Ball, V3(1, 1, 1) * math.min(q[4], q[5], q[6]) * 8, cf, Color3.fromHex("#7b8191"), M.Rock) end
+		if i % 60 == 0 then task.wait() end
+	end
+	-- 숲: 가까우면 가지마다 솔잎과 눈, 멀면 스무 그루씩 묶은 고깔
+	local far, warp = {}, nil
+	local ok, G = pcall(function() return require(script.Parent.ground[id]) end)
+	if ok then warp = G.warp end
+	for i, t in d.spruces do
+		local x, y, z, h = t[1], t[2], t[3], t[4]
+		local dist = math.sqrt((x - 30) ^ 2 + (z + 22) ^ 2)
+		if dist < 105 or isNear(x, z, 55) then
+			local nr = isNear(x, z, 24)
+			local v = R:NextInteger(1, if nr then 4 else 3)
+			local m = forge(`가문비{if nr then "A" else "B"}{v}`, function() return Frost.spruce(v * 11 + (if nr then 1 else 50), if nr then 1 else 2) end)
+			local cf = at(x, y, z, R:NextNumber(0, 6.28))
+			if m then
+				local k = R:NextNumber(0.92, 1)
+				put(m, cf, h, root, Color3.new(k, k, 1), M.SmoothPlastic, true)
+			else
+				for j = 0, 4 do -- 눈 쌓인 고깔 대신 겹친 원반
+					local r = 0.24 * (1.05 - j * 0.2) * h * S
+					part(root, Enum.PartType.Cylinder, V3(h * S * 0.1, r * 2, r * 2), cf * CF(0, (0.14 + j * 0.18) * h * S, 0) * CFrame.Angles(0, 0, math.pi / 2), Color3.fromHex(if j % 2 == 0 then "#e8eef8" else "#3d5a48"), if j % 2 == 0 then M.Snow else M.LeafyGrass)
+				end
+			end
+		elseif Plants.mesh ~= false then
+			local key = `{math.floor(x / 160)},{math.floor(z / 160)},{if dist > 150 then "f" else "n"}`
+			far[key] = far[key] or {}
+			table.insert(far[key], t)
+		end
+		if i % 60 == 0 then task.wait() end
+	end
+	local back = game:GetService("ReplicatedStorage"):FindFirstChild("Backdrop")
+	for key, list in far do
+		local m = Mesh.new()
+		local isFar = string.sub(key, -1) == "f"
+		for _, t in list do
+			local p = v3(t[1], t[2], t[3])
+			local h = t[4]
+			if warp then
+				local q, q2 = warp(t[1], t[2], t[3]), warp(t[1], t[2] + h, t[3])
+				p, h = q, (q2.y - q.y)
+			end
+			if #m.t > 18500 then
+				whole("숲", m, M.SmoothPlastic, { par = if isFar and back then back[id] else root })
+				m = Mesh.new()
+			end
+			Frost.far(m, p, h * 1.08, R)
+		end
+		whole("숲", m, M.SmoothPlastic, { par = if isFar and back then back[id] else root })
+		task.wait()
+	end
+	for i, t in d.tufts do
+		local v = R:NextInteger(1, 2)
+		local m = forge("마른풀" .. v, function() return Flora.grass(v * 3, { 0.42, 0.32, 0.17 }, { 0.80, 0.64, 0.36 }) end)
+		if m then put(m, at(t[1], t[2], t[3], R:NextNumber(0, 6.28)), t[4] * 1.5, root, nil, M.SmoothPlastic, false) end
+	end
 end
 return Plants

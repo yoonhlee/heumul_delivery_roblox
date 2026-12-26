@@ -5,6 +5,7 @@
 local RS = game:GetService("RunService")
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config, Maps = require(Shared.Config), Shared.sim.maps
+local Ground = require(script.Parent.Ground)
 local T = workspace.Terrain
 local M = Enum.Material
 local floor, max, min, abs, sin, exp, clamp, noise = math.floor, math.max, math.min, math.abs, math.sin, math.exp, math.clamp, math.noise
@@ -153,10 +154,13 @@ function BUILD.canyon(o)
 end
 function BUILD.neon() end
 
+local WATER = {}
 function Land.build()
 	for id, f in BUILD do
 		if workspace.World:FindFirstChild(id) then
-			local ok, e = pcall(f, Config.ORIGIN[id])
+			local ok, e = pcall(function()
+				if not Ground.build(id) then f(Config.ORIGIN[id]) elseif WATER[id] then WATER[id](Config.ORIGIN[id]) end
+			end)
 			if not ok then warn("땅 만들기 실패", id, e) end
 		end
 	end

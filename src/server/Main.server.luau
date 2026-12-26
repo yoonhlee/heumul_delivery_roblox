@@ -93,6 +93,16 @@ Net.Ask.OnServerInvoke = function(p, k, a, b)
 	return nil
 end
 
+do
+	local f = Instance.new("Folder")
+	f.Name = "Backdrop"
+	for _, id in { "hill", "snow", "canyon", "neon" } do
+		local g = Instance.new("Folder")
+		g.Name = id
+		g.Parent = f
+	end
+	f.Parent = RS
+end
 Data.start()
 built = true
 Portals.start()

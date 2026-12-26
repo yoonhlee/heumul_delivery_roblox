@@ -11,10 +11,25 @@ local function fx(c, par)
 	end
 	return o
 end
+-- 먼 산은 그 동네에 있는 동안만 내 화면에 세운다
+local shown
+local function backdrop(id)
+	local all = game:GetService("ReplicatedStorage"):FindFirstChild("Backdrop")
+	if shown then
+		shown.Parent = all
+		shown = nil
+	end
+	local f = all and all:FindFirstChild(id)
+	if f then
+		f.Parent = workspace
+		shown = f
+	end
+end
 local function put(o, t) for k, v in t do o[k] = v end end
 function Look.set(id)
 	if Look.now == id then return end
 	Look.now, Look.k = id, nil
+	backdrop(id)
 	local q = Looks[id]
 	put(Lighting, Looks.DAY)
 	put(Lighting, q.light)

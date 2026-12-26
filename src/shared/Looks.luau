@@ -13,9 +13,9 @@ return {
 		ground = { Grass = C("#7c9a45"), Rock = C("#a49581"), Sand = C("#e6d3a6"), Ground = C("#8a7452"), LeafyGrass = C("#6d8f3c") },
 	},
 	snow = {
-		light = { ClockTime = 15.6, GeographicLatitude = 40, ColorShift_Top = C("#40260c"), Brightness = 2.7, OutdoorAmbient = C("#8c9cc4") },
-		air = { Density = 0.30, Offset = 0.12, Color = C("#d8e4f6"), Decay = C("#9fb8e0"), Glare = 0.25, Haze = 1.4 },
-		cc = { Brightness = 0.0, Contrast = 0.09, Saturation = 0.12, TintColor = C("#fdf9ff") },
+		light = { ClockTime = 15.6, GeographicLatitude = 40, ColorShift_Top = C("#664008"), Brightness = 3.7, OutdoorAmbient = C("#7a7c90"), Ambient = C("#605f6c"), EnvironmentDiffuseScale = 0.62 },
+		air = { Density = 0.28, Offset = 0.08, Color = C("#d3def0"), Decay = C("#8fa9d2"), Glare = 0.2, Haze = 1.3 },
+		cc = { Brightness = 0.0, Contrast = 0.09, Saturation = 0.12, TintColor = C("#fffaf5") },
 		bloom = { Intensity = 0.35, Size = 28, Threshold = 1.9 }, rays = { Intensity = 0.06, Spread = 0.7 },
 		clouds = { Cover = 0.5, Density = 0.4, Color = C("#ffffff") },
 		water = { WaterColor = C("#2d6f96"), WaterTransparency = 0.4, WaterReflectance = 0.7, WaterWaveSize = 0.06, WaterWaveSpeed = 6 },
