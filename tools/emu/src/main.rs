@@ -35,7 +35,8 @@ fn host(lua: &Lua, root: &Path) -> mlua::Result<Table> {
 fn main() -> mlua::Result<()> {
     let args: Vec<String> = std::env::args().skip(1).collect();
     let root = std::env::var("EMU_ROOT").map(PathBuf::from).unwrap_or_else(|_| std::env::current_dir().unwrap());
-    let lua = Lua::new(); lua.enable_jit(true);
+    let lua = Lua::new();
+    #[cfg(not(target_os = "emscripten"))] if std::env::var("EMU_NOJIT").is_err() { lua.enable_jit(true); }
     lua.set_compiler(Compiler::new().set_optimization_level(2).set_debug_level(1));
     let h = host(&lua, &root)?; lua.globals().set("host", h)?;
     lua.globals().set("print", lua.create_function(|_, a: MultiValue| { let s: Vec<String> = a.iter().map(|v| v.to_string().unwrap_or_default()).collect(); println!("{}", s.join("\t")); Ok(()) })?)?;
@@ -51,6 +52,28 @@ fn main() -> mlua::Result<()> {
     }
     let boot = std::fs::read(root.join("tools/emu/rt/boot.luau")).map_err(err)?;
     let cmd: Function = match lua.load(boot).set_name("=boot").eval() { Ok(f) => f, Err(e) => return Ok(fail(e)) };
+    #[cfg(target_os = "emscripten")] { web::CMD.with(|c| *c.borrow_mut() = Some((cmd, lua))); return Ok(()); }
+    #[cfg(not(target_os = "emscripten"))] serve(cmd)
+}
+
+/// 브라우저(WebAssembly)에서는 표준 입출력 대신 함수 하나로 명령을 주고받는다.
+#[cfg(target_os = "emscripten")]
+mod web {
+    use std::cell::RefCell;
+    thread_local! { pub static CMD: RefCell<Option<(mlua::Function, mlua::Lua)>> = const { RefCell::new(None) }; static OUT: RefCell<Vec<u8>> = const { RefCell::new(Vec::new()) }; }
+    #[no_mangle] pub extern "C" fn emu_buf(n: usize) -> *mut u8 { OUT.with(|o| { let mut o = o.borrow_mut(); o.clear(); o.resize(n, 0); o.as_mut_ptr() }) }
+    #[no_mangle] pub extern "C" fn emu_ptr() -> *const u8 { OUT.with(|o| o.borrow().as_ptr()) }
+    /// emu_buf 에 넣어 둔 JSON 명령을 실행하고 답의 길이를 돌려준다. 답은 emu_ptr 에 있다.
+    #[no_mangle] pub extern "C" fn emu_cmd() -> usize {
+        let line = OUT.with(|o| std::mem::take(&mut *o.borrow_mut()));
+        let r = CMD.with(|c| { let c = c.borrow(); let (f, lua) = c.as_ref().unwrap(); f.call::<mlua::LuaString>(lua.create_string(&line)?) });
+        let v = match r { Ok(s) => s.as_bytes().to_vec(), Err(e) => serde_json::json!({"error": e.to_string()}).to_string().into_bytes() };
+        let n = v.len(); OUT.with(|o| *o.borrow_mut() = v); n
+    }
+}
+
+#[cfg(not(target_os = "emscripten"))]
+fn serve(cmd: Function) -> mlua::Result<()> {
     let out = std::io::stdout(); println!("{{\"ready\":true}}"); out.lock().flush().ok();
     for line in std::io::stdin().lock().lines() {
         let line = line.map_err(err)?; if line.trim().is_empty() { continue; }
