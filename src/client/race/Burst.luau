@@ -9,7 +9,12 @@ local Burst = {}
 local root, ring, dot, rockets
 local function at(p, y) return create(p.x, p.y + (y or 0), p.z) end
 
+function Burst.stop()
+	if root then root:Destroy() end
+	root, ring, dot, rockets = nil, nil, nil, nil
+end
 function Burst.start(par)
+	Burst.stop()
 	root = Instance.new("Model")
 	root.Name = "Marks"
 	root.Parent = par
@@ -24,7 +29,6 @@ function Burst.start(par)
 	rockets = {}
 	Burst.a, Burst.y, Burst.h, Burst.n = 0, nil, 0, Vector3.yAxis
 end
-function Burst.stop() root, ring, dot, rockets = nil, nil, nil, nil end
 
 local function pow(p, k) -- 만화 같은 '퍽' 별
 	for i = 0, 6 do

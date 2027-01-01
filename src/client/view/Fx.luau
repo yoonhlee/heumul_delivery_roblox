@@ -109,6 +109,39 @@ function Fx.confetti(p: vector, floor: number)
 end
 -- 물기둥 + 퍼지는 물결
 local rings = {}
+-- 물결 고리: 군데군데 끊어진 거품 띠와 그 안쪽의 거품 조각. 지름 1 로 빚어 두고 늘여 쓴다
+local ripple
+local function forge()
+	if ripple ~= nil then return end
+	ripple = false
+	local Mesh = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Mesh)
+	local b, up, R = Mesh.new(), create(0, 1, 0), Random.new(5)
+	local A, B = hex("#ffffff"), hex("#dff3fb")
+	local function at(a, r, c) return b:v(create(cos(a) * r, 0, sin(a) * r), up, c) end
+	local N = 72
+	for _, q in { { 0.478, 0.022, 0.0 }, { 0.36, 0.014, 4.0 } } do
+		local I = {}
+		for i = 0, N do
+			local a = i % N / N * 2 * pi
+			local w = q[2] * clamp(0.95 + 2.6 * math.noise(cos(a) * 2.3 + q[3], sin(a) * 2.3, 1.7), 0, 1.7)
+			local r = q[1] + 0.018 * math.noise(cos(a) * 3.1, sin(a) * 3.1 + q[3], 6.1)
+			I[i] = { at(a, r - w, B), at(a, r + w * 0.7, A), w }
+		end
+		for i = 0, N - 1 do
+			local u, v = I[i], I[i + 1]
+			if u[3] + v[3] > 0.004 then b:quad(u[1], v[1], v[2], u[2]) end
+		end
+	end
+	for _ = 1, 70 do
+		local a, r, l, w = R:NextNumber() * 2 * pi, 0.12 + 0.32 * math.sqrt(R:NextNumber()), R:NextNumber(0.006, 0.02), R:NextNumber(0.003, 0.008)
+		b:quad(at(a - l / r, r, B), at(a, r - w, B), at(a + l / r, r, A), at(a, r + w, A))
+	end
+	local p = b:bake("물결")
+	if p then
+		p.Material, p.CastShadow = Enum.Material.SmoothPlastic, false
+		ripple = p
+	end
+end
 function Fx.splash(p: vector, k: number)
 	local w = math.sqrt(k)
 	for i = 1, math.ceil(58 * k) do
@@ -120,12 +153,28 @@ function Fx.splash(p: vector, k: number)
 	end
 	Fx.burst("mist", create(p.x, p.y + 0.3, p.z), 16 * k, "#f2fbff", 1.1 * w)
 	for i = 0, 2 do
-		local r = W.part(bm, Vector3.new(0.06, 1, 1), "#f4fcff", "SmoothPlastic", { shape = "Cylinder", t = 0.5, noshadow = true })
-		table.insert(rings, { p = r, at = create(p.x, p.y + 0.02 + i * 0.004, p.z), t = -i * 0.22, k = w })
+		local r
+		if ripple then
+			r = ripple:Clone()
+			r.CFrame = CFrame.new(0, -400, 0)
+			r.Parent = bm
+		else r = W.part(bm, Vector3.new(0.06, 1, 1), "#f4fcff", "SmoothPlastic", { shape = "Cylinder", t = 0.5, noshadow = true }) end
+		table.insert(rings, { p = r, mesh = ripple and CFrame.Angles(0, rnd() * 6.28, 0) or nil, at = create(p.x, p.y + 0.02 + i * 0.004, p.z), t = -i * 0.22, k = w })
 	end
 end
 
+function Fx.stop()
+	if home then home:Destroy() end
+	if bm then bm:Destroy() end
+	home, bm, Fx.S = nil, nil, nil
+	table.clear(pool)
+	table.clear(bits)
+	table.clear(free)
+	table.clear(rings)
+end
 function Fx.start(S, m)
+	Fx.stop() -- 앞 라운드의 부스러기를 남기지 않는다
+	task.spawn(forge)
 	home = Instance.new("Part")
 	home.Name, home.Anchored, home.CanCollide, home.CanQuery, home.CanTouch, home.Transparency, home.Size = "Fx", true, false, false, false, 1, Vector3.one
 	home.CFrame = CFrame.new(W.O)
@@ -139,13 +188,6 @@ function Fx.start(S, m)
 	table.clear(rings)
 	Fx.S = S
 end
-function Fx.stop()
-	home, bm, Fx.S = nil, nil, nil
-	table.clear(pool)
-	table.clear(bits)
-	table.clear(free)
-	table.clear(rings)
-end
 function Fx.render(sdt, dt, S)
 	if not bm then return end
 	stepBits(math.min(sdt, 1 / 20))
@@ -157,9 +199,16 @@ function Fx.render(sdt, dt, S)
 			table.remove(rings, i)
 		elseif r.t > 0 then
 			local d = (1.2 + 9 * (1 - math.exp(-r.t * 1.8))) * r.k * 4
-			r.p.Size = Vector3.new(0.06, d, d)
-			r.p.Transparency = 0.62 + 0.38 * r.t / 1.3
-			W.move(r.p, CFrame.new(W.pos(r.at)) * CFrame.Angles(0, 0, pi / 2))
+			local u = r.t / 1.3
+			if r.mesh then
+				r.p.Size = Vector3.new(d, r.p.Size.Y, d)
+				r.p.Transparency = math.floor((0.12 + 0.88 * u * u) * 16 + 0.5) / 16
+				W.move(r.p, CFrame.new(W.pos(r.at) + Vector3.new(0, 0.16, 0)) * r.mesh)
+			else
+				r.p.Size = Vector3.new(0.06, d, d)
+				r.p.Transparency = 0.72 + 0.28 * u
+				W.move(r.p, CFrame.new(W.pos(r.at)) * CFrame.Angles(0, 0, pi / 2))
+			end
 		else
 			W.move(r.p, CFrame.new(0, -400, 0))
 		end

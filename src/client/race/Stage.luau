@@ -1073,7 +1073,7 @@ function Stage:_veil(m, cf, rig, dt, me)
 	local eye = rig.cf.Position
 	local d = (c - eye) / 4
 	local L = d.Magnitude
-	local k = ss(R + 0.7, R + 2.4, L)
+	local k = if me then ss(R + 0.7, R + 2.4, L) else ss(R + 1.5, R + 6, L) -- 코스를 훑는 카메라는 더 일찍 비킨다
 	if me and L < 16 then
 		local a = (me - eye) / 4
 		local nl = a.Magnitude
