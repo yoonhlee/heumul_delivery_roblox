@@ -136,7 +136,7 @@ function boards(k) {
 
 function lamp(k, x, z, ry = 0) { k.cyl(x, 0, z, 0.2, 0.3, '#2f4a52', 'SmoothPlastic'); k.cyl(x, 0.3, z, 0.075, 2.7, '#3a5b64'); k.ball(x, 1.4, z, 0.12, '#3a5b64'); k.cyl(x, 2.95, z, 0.16, 0.08, '#2f4a52'); k.ball(x, 3.24, z, 0.27, '#fff3cf', 'Neon', { shadow: 0 }); k.cyl(x, 3.45, z, 0.2, 0.1, '#2f4a52'); k.ball(x, 3.58, z, 0.07, GOLD); void ry; }
 function street(k, R) {
-  k.grp = 'Street'; for (const a of [0.72, 1.18, PI - 1.18, PI - 0.72, 0.12, PI + 0.38]) lamp(k, cos(a) * 17.9, sin(a) * 17.9); for (const s of [-1, 1]) lamp(k, s * 4.4, -14.9);
+  k.grp = 'Street'; for (const a of [0.72, 1.18, PI - 1.18, PI - 0.72, 0.42, PI + 0.38]) lamp(k, cos(a) * 17.9, sin(a) * 17.9); for (const s of [-1, 1]) lamp(k, s * 4.4, -14.9);
   // 벤치
   const bench = (a) => k.at(cos(a) * 17.7, 0, sin(a) * 17.7, -a - PI / 2, () => { for (const s of [-1, 1]) { k.box(s * 0.72, 0.18, 0, 0.1, 0.36, 0.5, '#3a5b64'); k.tf([s * 0.72, 0.62, -0.27], [-0.16, 0, 0], () => k.box(0, 0, 0, 0.08, 0.56, 0.08, '#3a5b64')); } for (let i = 0; i < 3; i++) k.box(0, 0.4, -0.18 + i * 0.18, 1.8, 0.07, 0.15, '#c98a52', 'Wood'); for (let i = 0; i < 2; i++) k.tf([0, 0.6 + i * 0.2, -0.24 - i * 0.03], [-0.16, 0, 0], () => k.box(0, 0, 0, 1.8, 0.14, 0.06, '#c98a52', 'Wood')); k.node('Seat', 'Seat', M4().setPosition(0, 0.42, 0), { Size: [1.5, 0.1, 0.5], Transparency: 1, CanCollide: true, CastShadow: false }); });
   for (const a of [0.45, 0.95, PI - 0.95, PI - 0.45]) bench(a);
