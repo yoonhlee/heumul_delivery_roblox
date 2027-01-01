@@ -72,10 +72,31 @@ function D.floor(k, L, P, b, s)
 		local e = w / 2
 		if L.pat == "pool" then
 			-- 얕은 물에 어른거리는 빛그물
-			for i = 1, floor(w * l / 2.2) do
-				local x, y = (math.noise(i * 3.7, 1.3) + 0.5) * w - w / 2, (math.noise(i * 5.1, 7.7) + 0.5) * l - h2
-				local a, r = i * 2.4, 0.35 + 0.5 * abs(math.noise(i * 1.9, 4.2))
-				pr:paint({ { x - cos(a) * r, y - sin(a) * r }, { x - sin(a) * 0.07, y + cos(a) * 0.07 }, { x + cos(a) * r, y + sin(a) * r }, { x + sin(a) * 0.07, y - cos(a) * 0.07 } }, K.C(P.water[2]):Lerp(Color3.new(1, 1, 1), 0.35))
+			-- 밝은 바탕에 물빛 조각을 벌집처럼 조금씩 떼어 깔면, 그 틈이 일렁이는 빛줄기가 된다
+			local hi, lo = K.C(P.water[2]):Lerp(Color3.new(1, 1, 1), 0.2), K.C(deck)
+			pr:rect(-e, -h2, e, h2, hi)
+			local g = 0.92
+			local function node(i, j) -- 벌집의 꼭짓점 (이웃 칸과 같은 자리를 나눠 쓴다)
+				return { i * g * 0.5 + math.noise(i * 1.37, j * 2.11, 3.3) * 0.62, j * g * 0.2887 + math.noise(i * 2.71, j * 1.73, 8.1) * 0.62 }
+			end
+			for r = -math.ceil(l / g), math.ceil(l / g) do
+				for c = -math.ceil(e / g) - 1, math.ceil(e / g) + 1 do
+					local ci, cj = c * 2 + r % 2, r * 3
+					local V, mx, my = {}, 0, 0
+					for q, o in { { 0, 2 }, { -1, 1 }, { -1, -1 }, { 0, -2 }, { 1, -1 }, { 1, 1 } } do
+						V[q] = node(ci + o[1], cj + o[2])
+						mx += V[q][1] / 6 my += V[q][2] / 6
+					end
+					if abs(mx) > e + 1 or abs(my) > h2 + 1 then continue end
+					local t, Q = 0.91 + 0.09 * (math.noise(ci * 0.9, cj * 0.7, 5.5) + 0.5), {}
+					for q = 1, 6 do -- 모서리를 둥글려 물방울 같은 칸으로
+						local u, v = V[q], V[q % 6 + 1]
+						for _, m in { 0.28, 0.72 } do
+							table.insert(Q, { clamp(mx + (u[1] + (v[1] - u[1]) * m - mx) * t, -e, e), clamp(my + (u[2] + (v[2] - u[2]) * m - my) * t, -h2, h2) })
+						end
+					end
+					pr:paint(Q, K.shade(lo, 0.96 + 0.08 * (math.noise(ci * 0.31, cj * 0.23, 2.2) + 0.5)))
+				end
 			end
 			return
 		elseif L.pat == "summit" then
@@ -396,9 +417,22 @@ function D.hammer(k, L, P) -- 뿅망치
 				table.insert(pr, { r * 0.95, b })
 			end
 			for _, q in { { r * 0.76, y1 - 0.26, nil, nil, 0.72 }, { r * 0.95, y1 - 0.21 }, { r, y1 - 0.13 }, { r * 0.97, y1 - 0.04 }, { r * 0.88, y1 }, { 0.001, y1 + 0.03 } } do table.insert(pr, q) end
-			k:at(A(if s > 0 then 0 else pi, 0, 0), function() k:lathe(pr, 44, P.hit[1]) end)
+			k:at(A(if s > 0 then 0 else pi, 0, 0), function()
+				k:lathe(pr, 44, P.hit[1])
+				-- 때리는 면의 별 딱지
+				local C, R0 = {}, r * 0.68
+				for i = 0, 35 do C[i + 1] = { cos(i / 36 * TAU) * R0, sin(i / 36 * TAU) * R0 } end
+				local face = K.Print.new(C, K.C(WHITE))
+				for i = 0, 4 do
+					local function at(a, d) return { sin(a) * d * R0, cos(a) * d * R0 } end
+					local a = i / 5 * TAU
+					face:paint({ { 0, 0 }, at(a - TAU / 10, 0.40), at(a, 0.84), at(a + TAU / 10, 0.40) }, K.C(P.acc))
+				end
+				k:sheet(face, function(x, z) return create(x, y1 + 0.045 - 0.03 * (x * x + z * z) / (r * r), z) end, create(0, 1, 0))
+			end)
 		end
 		k:lathe({ { r * 0.6, -0.46 }, { r * 0.82, -0.42 }, { r * 0.86, -0.3 }, { r * 0.86, 0.3 }, { r * 0.82, 0.42 }, { r * 0.6, 0.46 } }, 36, P.acc)
+		for s = -1, 1, 2 do k:lathe({ { r * 0.85, s * 0.2 - 0.05 }, { r * 0.895, s * 0.2 - 0.03 }, { r * 0.895, s * 0.2 + 0.03 }, { r * 0.85, s * 0.2 + 0.05 } }, 36, WHITE) end
 	end)
 	k:at(CFrame.new(-e * (L.len - r * 0.8) / 2, 0, 0), function() k:capx(0.19, L.len - r * 0.8 + 0.3, P.acc, P.hit[2], { seam = 0.5, seg = 12 }) end)
 	k:pen("metal")
@@ -920,25 +954,36 @@ function Stage:_flowWater(b)
 		local seed = layer * 31
 		local function R() seed += 1 return (sin(seed * 12.9898) * 43758.5453) % 1 end
 		local up = create(0, 1, 0)
-		for i = 1, 74 do -- 길쭉한 물거품
-			local edge = R() < 0.45
-			local x = if edge then (if R() < 0.5 then -1 else 1) * (L.w / 2 - 0.3 - R() * R() * 1.6) else (R() - 0.5) * (L.w - 1)
-			local z, l, w = (R() - 0.5) * M, 0.25 + R() * R() * 1.5, 0.035 + R() * 0.07
-			local n = 8
-			local c = k:v(create(x, 0, z), up, K.C("#f4fcff"))
-			local I = {}
-			for q = 0, n - 1 do
-				local a = q / n * TAU
-				local j = 0.75 + 0.5 * R()
-				I[q + 1] = k:v(create(x + cos(a) * w * j, 0, clamp(z + sin(a) * l * 0.5 * j, -M / 2, M / 2)), up, K.C("#eaf8ff"))
+		-- 물거품: 잘게 부서진 조각들이 물살을 따라 길게 무리 짓는다
+		local A, B = K.C("#f8fdff"), K.C("#d9f1ff")
+		local function fleck(x, z, l, w, t)
+			for _, s in if z + l > M / 2 then { 0, -M } elseif z - l < -M / 2 then { 0, M } else { 0 } do -- 도막 이음매에 걸친 조각은 양쪽에 그린다
+				local q = z + s
+				if q - l > M / 2 or q + l < -M / 2 then continue end
+				local function at(dx, dz) return k:v(create(x + dx * w, 0, clamp(q + dz * l, -M / 2, M / 2)), up, A:Lerp(B, t)) end
+				local c1, c2, c3, c4, c5 = at(-0.25 + R() * 0.5, -1), at(1, -0.4 + R() * 0.5), at(0.55, 0.45 + R() * 0.3), at(-0.3 + R() * 0.4, 1), at(-1, -0.2 + R() * 0.6)
+				k.b:tri(c1, c5, c4) k.b:tri(c1, c4, c3) k.b:tri(c1, c3, c2)
 			end
-			for q = 1, n do k.b:tri(c, I[q % n + 1], I[q]) end
 		end
+		local half = L.w / 2 - 0.34
+		local function swarm(x0, z0, len, wid, n)
+			for _ = 1, n do
+				local g = (R() + R() + R()) / 1.5 - 1 -- 가운데가 짙고 가장자리로 갈수록 성기다
+				local h = (R() + R()) - 1
+				local x, z = x0 + g * wid + sin((z0 + h * len) * 1.1 + layer) * 0.12, z0 + h * len
+				z = (z + M / 2) % M - M / 2
+				if abs(x) > half then continue end
+				local big = (1 - abs(g)) * (1 - abs(h) * 0.5)
+				fleck(x, z, 0.05 + R() * R() * 0.30 * (0.4 + big), 0.014 + R() * 0.030 * (0.5 + big), R())
+			end
+		end
+		for s = -1, 1, 2 do for i = 0, 2 do swarm(s * (half - 0.1), (i / 3 - 0.33) * M + R(), 1.6, 0.55, 46) end end
+		for i = 1, 11 do swarm(((i - 0.5) / 11 * 2 - 1) * (half - 0.4) + (R() - 0.5) * 0.7, (R() - 0.5) * M, 0.9 + R() * 1.7, 0.18 + R() * 0.34, floor(26 + R() * 46)) end
 		local Q = k:bake("foam", function() self:_pause() end)
 		if not Q then return end
 		local p = Q[1]
 		p[1].CastShadow = false
-		p[1].Transparency = if layer == 1 then 0.12 else 0.4
+		p[1].Transparency = if layer == 1 then 0.1 else 0.45
 		self.made["foam" .. layer] = { L = { p }, signs = {} }
 		self:_flow(p, math.ceil(L.l / M) + 1, M, L.l, W.cf(b.pos, b.qv, b.qw) * CFrame.new(0, (L.h / 2 + 0.008 + layer * 0.006) * 4, 0), if layer == 1 then 8.5 else 6.2)
 	end

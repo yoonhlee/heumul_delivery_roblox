@@ -230,7 +230,7 @@ local function contestGate(at: CFrame)
 	local blink = eyes(g, CFrame.identity, { CFrame.new(-3.5, 15.4, 5.05) * CFrame.Angles(-0.32, -0.2, 0), CFrame.new(3.5, 15.4, 5.05) * CFrame.Angles(-0.32, 0.2, 0) }, 1.32)
 	local box = parcel(g, at * CFrame.new(0, 23.6, -1), 2.5, 1.25, 1.5)
 	local a, b, lp = label(g, at, 2.3, 1.08, UI.RED)
-	a.Text, b.Text = "배달 대회", "입속으로 쏙 들어가면 매칭 시작"
+	a.Text, b.Text = "배달 대회", "들어가면 매칭 시작"
 	table.insert(ticks, function(t)
 		local k = 1 + 0.012 * sin(t * 2.1)
 		if squish then squish(k) end
@@ -358,7 +358,7 @@ local function podium(at: CFrame)
 				Goods.draw(q.good, up(q.cf * CFrame.new(q.c.x * 4 * q.s, q.c.y * 4 * q.s * (1 + b), q.c.z * 4 * q.s) * CFrame.Angles(0, 0, 0.05 * sin(t * 1.9 + i)), s))
 			end
 			if i == 1 and q.good then
-				local top = q.cf * CFrame.new(0, (q.c.y * (1 + b) + Goods.tall(q.good.id) * 0.56) * 4 * q.s + 3.2 + 0.35 * sin(t * 1.7), 0) * CFrame.Angles(0, t * 1.1, 0)
+				local top = q.cf * CFrame.new(0, (q.c.y * (1 + b) + Goods.tall(q.good.id) * 0.46) * 4 * q.s + 0.9 + 0.22 * sin(t * 1.7), 0) * CFrame.Angles(0, t * 1.1, 0)
 				for _, e in crown do W.move(e[1], top * e[2]) end
 			end
 		end
@@ -381,7 +381,7 @@ local function depot()
 		UI.disp(n.ko, 27, { Parent = g })
 		q.view = Goods.view({ model = root }, Words.make("slightly", "flopping", n.id) :: any)
 		q.s = math.clamp(1.06 / Goods.tall(n.id), 0.6, 0.76)
-		q.face = if n.id == "fridge" then 0 elseif n.id == "fish" then pi * 0.68 else pi
+		q.face = if ({ fridge = 1, tv = 1, bear = 1, robot = 1, guitar = 1, rocket = 1, octopus = 1 })[n.id] then 0 elseif n.id == "fish" then pi * 0.68 else pi
 		task.wait()
 	end
 	table.insert(ticks, function(t, dt)

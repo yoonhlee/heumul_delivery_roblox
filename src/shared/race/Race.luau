@@ -499,7 +499,7 @@ function Race:_settle(r)
 end
 
 -- 시상식: 우승자는 단상 위, 나머지는 뒤에 둘러선다
-local SEAT = { { -1.75, 0.8 }, { 2.75, 0.6 }, { -2.9, 0.1 }, { 3.85, 0 }, { -3.95, -0.8 }, { 1.75, 1.7 } } -- 왼쪽 앞은 우승자의 물건 자리
+local SEAT = { { -1.75, 0.8 }, { 2.75, 0.6 }, { -2.9, 0.1 }, { 3.85, 0 }, { -3.95, 0.3 }, { 1.75, 1.7 } } -- 왼쪽 앞은 우승자의 물건 자리
 function Race:ceremony()
 	local g, w = self.course.goal, self.done[1]
 	if not (g.stand and w) then return nil end

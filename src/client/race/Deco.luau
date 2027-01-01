@@ -38,6 +38,7 @@ function Deco.flags(par, a, b, seed: number, pause)
 	local m = (a + b) / 2
 	local base = CFrame.fromMatrix(W.pos(m), V3(x.x, x.y, x.z), V3(y.x, y.y, y.z), V3(z.x, z.y, z.z))
 	R[1][1].CFrame = base * R[1][2]
+	R[1][1].CastShadow = false -- 얇은 깃발의 그림자는 바닥에 톱니처럼 깨져 보인다
 	R[1][1].Parent = par
 	return { p = R[1][1], cf = base, off = R[1][2], k = seed * 1.3 }
 end
