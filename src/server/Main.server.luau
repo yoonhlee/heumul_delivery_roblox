@@ -7,31 +7,31 @@ local Skins = require(Shared.Skins)
 local Net = RS:WaitForChild("Net")
 Players.CharacterAutoLoads = false
 
-local Data, Matches, Portals, Boards = require(script.Parent.Data), require(script.Parent.Matches), require(script.Parent.Portals), require(script.Parent.Boards)
+local Data, Contest, Boards = require(script.Parent.Data), require(script.Parent.Contest), require(script.Parent.Boards)
 local Land, Plants = require(script.Parent.Land), require(script.Parent.Plants)
 local built = false
 
 local function join(p: Player)
 	local ls = Instance.new("Folder")
 	ls.Name = "leaderstats"
-	for _, n in { "배달", "젤리" } do
+	for _, n in { "왕관", "젤리" } do
 		local v = Instance.new("IntValue")
 		v.Name = n
 		v.Parent = ls
 	end
 	ls.Parent = p
 	local d, ok = Data.load(p)
-	Matches.stats(p, d)
+	Contest.stats(p, d)
 	p:SetAttribute("Skin", d.skin)
 	Net.Ev:FireClient(p, "profile", d, ok)
 	while not built do task.wait(0.05) end
-	if p.Parent and not Matches.of[p] then p:LoadCharacterAsync() end
+	if p.Parent and not Contest.of[p] then p:LoadCharacterAsync() end
 	p.CharacterAdded:Connect(function(c)
 		local h = c:WaitForChild("Humanoid", 10)
 		if h then
 			h.Died:Connect(function()
 				task.wait(3)
-				if p.Parent and not Matches.of[p] and p.Character == c then p:LoadCharacterAsync() end
+				if p.Parent and not Contest.of[p] and p.Character == c then p:LoadCharacterAsync() end
 			end)
 		end
 	end)
@@ -39,13 +39,13 @@ end
 Players.PlayerAdded:Connect(join)
 for _, p in Players:GetPlayers() do task.spawn(join, p) end
 Players.PlayerRemoving:Connect(function(p)
-	Matches.leave(p, true)
+	Contest.leave(p, true)
 	Data.save(p, true)
 end)
 
 -- 아주 잦은 요청은 흘려버린다
 local quota = {}
-local function spam(p: Player): boolean
+local function spam(p: Player, max: number): boolean
 	local q = quota[p]
 	local now = os.clock()
 	if not q or now - q.t > 1 then
@@ -53,29 +53,30 @@ local function spam(p: Player): boolean
 		quota[p] = q
 	end
 	q.n += 1
-	return q.n > 25
+	return q.n > max
 end
 Players.PlayerRemoving:Connect(function(p) quota[p] = nil end)
 
-Net.Ev.OnServerEvent:Connect(function(p, k, a, b)
-	if type(k) ~= "string" or spam(p) then return end
-	if k == "pick" then
-		Portals.pick(p, a, b)
-	elseif k == "seen" then
-		local d = Data.get(p)
-		if d then d.seen = true end
-	else
-		Matches.event(p, k, a)
+Net.Ev.OnServerEvent:Connect(function(p, k, ...)
+	if type(k) ~= "string" then return end
+	if k == "a" then -- 경주 중의 일: 잦아도 되지만 저마다 따로 검사한다
+		if not spam(p, 60) then Contest.act(p, ...) end
+		return
+	end
+	if spam(p, 20) then return end
+	if k == "join" then Contest.join(p)
+	elseif k == "cancel" then Contest.unqueue(p)
+	elseif k == "home" then Contest.leave(p)
+	elseif k == "again" then
+		Contest.leave(p)
+		Contest.join(p)
 	end
 end)
-Net.Fast.OnServerEvent:Connect(Matches.input)
+Net.Fast.OnServerEvent:Connect(Contest.input)
 
-Net.Ask.OnServerInvoke = function(p, k, a, b)
-	if spam(p) then return nil end
-	if k == "solo" then
-		if not Matches.of[p] and not Portals.nearSolo(p) then return nil end
-		return Matches.solo(p, a, b)
-	elseif k == "skin" then
+Net.Ask.OnServerInvoke = function(p, k, a)
+	if spam(p, 20) then return nil end
+	if k == "skin" then
 		local d, s = Data.get(p), Skins.byId[a]
 		if not d or not s then return nil end
 		if not d.skins[a] then
@@ -85,7 +86,7 @@ Net.Ask.OnServerInvoke = function(p, k, a, b)
 		end
 		d.skin = a
 		p:SetAttribute("Skin", a)
-		Matches.stats(p, d)
+		Contest.stats(p, d)
 		return { profile = d }
 	elseif k == "profile" then
 		return Data.get(p)
@@ -96,7 +97,7 @@ end
 do
 	local f = Instance.new("Folder")
 	f.Name = "Backdrop"
-	for _, id in { "Lobby", "hill", "snow", "canyon", "neon" } do
+	for _, id in { "Lobby", "hill" } do
 		local g = Instance.new("Folder")
 		g.Name = id
 		g.Parent = f
@@ -109,18 +110,21 @@ do
 	if not ok then warn("광장 땅 만들기 실패", e) end
 end
 built = true
-Portals.start()
-Matches.start()
+Contest.onKing = function(q)
+	Boards.king(q)
+	workspace:SetAttribute("King", game:GetService("HttpService"):JSONEncode(q))
+end
+Contest.start()
 Boards.start()
 workspace:SetAttribute("Ready", true)
--- 광장부터 열어 두고, 동네는 뒤에서 마저 가꾼다
+-- 광장부터 열어 두고, 경기장 언덕은 뒤에서 마저 가꾼다
 do
 	local ok, e = pcall(Plants.grow, "Lobby")
 	if not ok then warn("광장 나무 심기 실패", e) end
 end
 Land.build()
-for _, id in { "hill", "snow", "canyon", "neon" } do
-	local ok, e = pcall(Plants.grow, id)
-	if not ok then warn("나무 심기 실패", id, e) end
+do
+	local ok, e = pcall(Plants.grow, "hill")
+	if not ok then warn("언덕 나무 심기 실패", e) end
 end
 workspace:SetAttribute("Grown", true)

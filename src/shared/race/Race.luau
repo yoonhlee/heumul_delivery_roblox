@@ -36,6 +36,8 @@ function Race.new(o)
 		self.trio[i] = L
 		for _, b in s.movers do Course.moveTo(b, 0, 0) end
 	end
+	self.saws = {}
+	for _, b in C.bodies do if b.kind == "seesaw" then table.insert(self.saws, b) end end
 	self.runners = {}
 	for i, info in o.runners do self.runners[i] = Runner.new(self, i, info) end
 	local n = #self.runners
@@ -182,9 +184,14 @@ function Race:step(inputs)
 		end
 		if hold then I.x, I.z, I.jump, I.act = 0, 0, br ~= nil and I.jump, false end
 	end
-	for _, r in self.runners do if r.sim and not r.out then r:step(DT) end end
+	local puppet = self.puppet
+	for _, r in self.runners do
+		if r.out then continue end
+		if r.sim then r:step(DT) elseif puppet then puppet(self, r, DT) end
+	end
 	self:_crowd()
-	for _, p in self.parcels do p:step(DT) end
+	local play = self.parcelStep
+	for _, p in self.parcels do if play then play(self, p, DT) else p:step(DT) end end
 	for _, r in self.runners do
 		if r.out then continue end
 		if r.sim then self:_touch(r) end
@@ -419,7 +426,14 @@ function Race:_rules(r)
 			return
 		end
 	end
-	if not self.auth or self.phase ~= "go" or r.state == "splash" or r.state == "done" then return end
+	if self.phase ~= "go" or r.state == "splash" or r.state == "done" then return end
+	if not self.auth then -- 내 화면: 결승선을 넘은 것을 서버에 알린다. 등수는 서버가 정한다
+		if r.sim and (r.goalT or -9) < self.t and self:_inGoal(s, r.L, r.pos) then
+			r.goalT = self.t + (if r.parcel then 0.4 else 2.5)
+			if r.parcel then self:send("goal", r) else self:emit({ t = "empty", p = r.idx }) end
+		end
+		return
+	end
 	-- 상자에서 새 물건 꺼내기
 	if not r.parcel and s.boxes and r.state == "run" and r.pickCd <= 0 then
 		for k, q in s.boxes do
@@ -431,7 +445,7 @@ function Race:_rules(r)
 			end
 		end
 	end
-	if self:_inGoal(s, r.L, r.pos) then
+	if r.sim and self:_inGoal(s, r.L, r.pos) then
 		if r.parcel then
 			self:arrive(r, "run")
 		elseif (r.empT or 0) < self.t then
@@ -494,7 +508,7 @@ function Race:ceremony()
 		end
 		local p = if k == 1 then g:toWorld(st[1], st[2] + 0.95, st[3]) else g:toWorld(st[1] + SEAT[k - 1][1], st[2] + 0.05, st[3] + SEAT[k - 1][2])
 		r:put(p, g.yaw + math.pi)
-		r.state, r.stand, r.settled, r.cheer, r.sim = "done", true, true, true, true
+		r.state, r.stand, r.settled, r.cheer, r.sim, r.place = "done", true, true, true, true, if k == 1 then 1 else 0
 		self.course:locate(r.pos, #self.course.segs, r.L)
 	end
 	for _, p in self.parcels do p.state, p.by = "off", nil end

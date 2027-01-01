@@ -24,7 +24,7 @@ local function any(k) return k .. rnd(0, MANY[k] - 1) end
 local PLACE = { lobby = { "music", 0.8, "sea", 0.9, "birds" }, hill = { "music", 1, "sea", 1, "birds" }, snow = { "music_snow", 0.86, "amb_snow", 0.75 }, neon = { "music_neon", 0.8, "amb_neon", 0.5 }, canyon = { "music_canyon", 0.86, "amb_canyon", 0.72, "hawk" } }
 local HIT = { giraffe = "hit_porc", sloth = "hit_porc", cake = "hit_soft", fridge = "hit_metal", fish = "hit_wet", glass = "hit_glass" }
 -- 장면마다 [음악 크기, 높은 소리를 얼마나 거둘지(dB)]
-local MOOD = { lobby = { 0.3, 0 }, ready = { 0.34, -17 }, reveal = { 0.12, -22 }, carry = { 0.31, 0 }, receipt = { 0.24, -9 }, success = { 0, 0 }, giveup = { 0.05, -22 }, fall = { 0, 0 }, ["break"] = { 0, 0 }, ascend = { 0, 0 } }
+local MOOD = { lobby = { 0.3, 0 }, race = { 0.31, 0 }, ready = { 0.34, -17 }, reveal = { 0.12, -22 }, carry = { 0.31, 0 }, receipt = { 0.24, -9 }, success = { 0, 0 }, giveup = { 0.05, -22 }, fall = { 0, 0 }, ["break"] = { 0, 0 }, ascend = { 0, 0 } }
 
 -- ── 믹서 ──
 local function group(name, to, v)
@@ -338,6 +338,20 @@ function Audio.announce(c)
 			d += math.max(0.35, r[3] - r[2] - 0.86)
 		end
 	end
+end
+
+-- ── 배달 대회 ──
+function Audio.cue(k, a)
+	if k == "stamp" then shot("stamp" .. (a - 1), { g = 0.8 })
+	elseif k == "count" then shot("pad0", { g = 0.8 })
+	elseif k == "go" then shot("pad2", { g = 1 })
+	elseif k == "whoosh" then shot("whoosh", { g = 0.6 }) end
+end
+function Audio.race(e, S)
+	local a = at(e.pos)
+	if e.t == "jump" then shot("jump", { g = 0.25 * a.k, p = a.p })
+	elseif e.t == "splash" then shot("splash", { g = a.k, p = a.p })
+	elseif e.t == "knock" then shot("bonk", { g = 0.7 * a.k, p = a.p }) end
 end
 
 -- ── 매 프레임 ──

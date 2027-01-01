@@ -2,7 +2,7 @@
 -- 동네마다 다른 빛·하늘·안개·물·흙빛. 숫자만 모아 둔다.
 local C, V = Color3.fromHex, vector.create
 local DAY = { Brightness = 3, Ambient = C("#6b6870"), OutdoorAmbient = C("#93909a"), EnvironmentDiffuseScale = 0.9, EnvironmentSpecularScale = 0.6, ShadowSoftness = 0.12, ExposureCompensation = 0 }
-return {
+local L = {
 	hill = {
 		light = { ClockTime = 14.35, GeographicLatitude = 38, ColorShift_Top = C("#3a2a10") },
 		air = { Density = 0.26, Offset = 0.1, Color = C("#cfe2f5"), Decay = C("#8fb3dc"), Glare = 0.2, Haze = 1.1 },
@@ -50,3 +50,5 @@ return {
 	},
 	DAY = DAY,
 } :: any
+L.race_day, L.race_gold, L.race_dusk = L.hill, L.hill, L.hill
+return L

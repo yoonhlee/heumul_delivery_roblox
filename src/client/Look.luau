@@ -19,7 +19,7 @@ local function backdrop(id)
 		shown.Parent = all
 		shown = nil
 	end
-	local f = all and all:FindFirstChild(if id == "lobby" then "Lobby" else id)
+	local f = all and all:FindFirstChild(if id == "lobby" then "Lobby" else "hill")
 	if f then
 		f.Parent = workspace
 		shown = f

@@ -148,6 +148,12 @@ function Input.enable(on: boolean)
 		if on then pm:GetControls():Disable() else pm:GetControls():Enable() end
 	end)
 end
+function Input.act(t) -- 손가락 단추의 이름: 던지기 / 뺏기
+	if bg and Input.actT ~= t then
+		Input.actT = t
+		bg:FindFirstChildOfClass("TextLabel").Text = t
+	end
+end
 function Input.showTouch(on: boolean)
 	if on and not g then pads() end
 	if g and g.Enabled ~= on then

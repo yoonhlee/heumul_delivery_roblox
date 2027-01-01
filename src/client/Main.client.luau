@@ -1,83 +1,73 @@
 --!nonstrict
--- 내 화면의 시작점: 광장과 배달을 오간다.
-local Players = game:GetService("Players")
+-- 내 화면의 시작점: 광장과 배달 대회를 오간다.
 local RunService = game:GetService("RunService")
 local RS = game:GetService("ReplicatedStorage")
 local Net = RS:WaitForChild("Net")
-local me = Players.LocalPlayer
-local Hub, Play = require(script.Parent.Hub), require(script.Parent.Play)
-local UI = require(script.Parent.ui.UI)
+local Hub, Game = require(script.Parent.Hub), require(script.Parent.race.Game)
+local UI, Input = require(script.Parent.ui.UI), require(script.Parent.Input)
 local Audio = require(script.Parent.Audio)
 local Look, Plaza = require(script.Parent.Look), require(script.Parent.view.Plaza)
 local camera = workspace.CurrentCamera
 local profile
 
-local function toPlay(info)
-	Hub.on = false
-	Hub.close()
+local function toRace()
+	if Game.on then return end
+	Hub.show(false)
 	Plaza.show(false)
-	info.first = profile and not profile.seen and profile.total == 0
-	Play.start(info)
+	Game.start()
 end
 local function toHub()
-	Play.stop()
-	Hub.on = true
+	Game.stop()
+	Look.set("lobby")
+	Hub.show(true)
 	Plaza.show(true)
+	Audio.scene("lobby")
 	camera.CameraType = Enum.CameraType.Custom
 	camera.FieldOfView = 70
 end
-Play.home = toHub
-Play.picking = Hub.picking
-Play.unpick = function() if Hub.picking() then Hub.close() end end
-Play.pickMap = function(info)
-	Hub.again(info, function(map, diff)
-		if info.mode > 1 then
-			Net.Ev:FireServer("vote", { kind = "map", map = map, diff = diff })
-		else
-			local i = Net.Ask:InvokeServer("solo", map, diff)
-			if i then toPlay(i) end
-		end
-	end)
-end
-Hub.start = toPlay
+Game.home = function() Net.Ev:FireServer("home") end
+Game.again = function() Net.Ev:FireServer("again") end
+Input.pressed = Game.key
+
 Hub.init()
 Look.set("lobby")
 Plaza.start()
 Audio.start()
 UI.sound = function(n) Audio.play(n, if n == "ui" then { g = 0.6 } else nil) end
 
-Net.Ev.OnClientEvent:Connect(function(k, a, b)
-	if k == "profile" then
-		profile = a
-		Hub.profile(a)
-		Plaza.setProfile(a)
-	elseif k == "match" then
-		toPlay(a)
-	elseif k == "g" then
-		Play.relay(a)
-	elseif k == "vote" then
-		Play.vote(a)
+local function setProfile(d)
+	profile = d
+	Hub.profile(d)
+	Plaza.setProfile(d)
+end
+Net.Ev.OnClientEvent:Connect(function(k, a, ...)
+	if k == "re" then Game.batch(a, ...)
+	elseif k == "hit" then Game.hit(a, ...)
+	elseif k == "put" then Game.put(a, ...)
+	elseif k == "round" then
+		toRace()
+		Game.round(a)
+	elseif k == "result" then Game.result(a, ...)
+	elseif k == "queue" then Hub.queue(a)
+	elseif k == "profile" then setProfile(a)
 	elseif k == "reward" then
-		profile = a.profile
-		Hub.profile(a.profile)
-		Plaza.setProfile(a.profile)
-		Play.reward(a)
-	elseif k == "booth" then
-		Hub.booth(a)
+		setProfile(a.profile)
+		Game.reward = a
 	elseif k == "hub" then
-		if Play.on then toHub() end
+		if Game.on then toHub() end
 	end
 end)
-Net.Fast.OnClientEvent:Connect(Play.snapshot)
+Net.Fast.OnClientEvent:Connect(Game.snapshot)
 task.spawn(function()
 	local d = Net.Ask:InvokeServer("profile")
-	if d and not profile then
-		profile = d
-		Hub.profile(d)
-		Plaza.setProfile(d)
-	end
+	if d and not profile then setProfile(d) end
 end)
 RunService:BindToRenderStep("Heumul", Enum.RenderPriority.Camera.Value + 1, function(dt)
-	if Play.on then Play.frame(dt) else Hub.frame() Plaza.frame(dt) Audio.update(dt) end
-	Hub.panel:frame(dt)
+	if Game.on then
+		Game.frame(dt)
+	else
+		Hub.frame(dt)
+		Plaza.frame(dt)
+		Audio.update(dt)
+	end
 end)

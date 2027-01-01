@@ -2,9 +2,7 @@
 -- 광장의 순위판. 1분마다 새로 적는다.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
-local Data, Matches = require(script.Parent.Data), require(script.Parent.Matches)
-local RS = game:GetService("ReplicatedStorage")
-local Maps = require(RS:WaitForChild("Shared").Maps)
+local Data = require(script.Parent.Data)
 local Boards = {}
 local names = {}
 
@@ -52,25 +50,21 @@ function Boards.refresh()
 		for _, r in l do r[2] = `{r[2]}{unit}` end
 		return l
 	end
-	local a = Data.rankTotal and top(Data.rankTotal, "건")
-	local b = Data.rankStreak and top(Data.rankStreak, "연속")
-	write("total", if a and #a > 0 then a else here("total", "건"))
-	write("streak", if b and #b > 0 then b else here("best", "연속"))
+	local a = Data.rankWins and top(Data.rankWins, "회")
+	local b = Data.rankPass and top(Data.rankPass, "판")
+	write("wins", if a and #a > 0 then a else here("wins", "회"))
+	write("pass", if b and #b > 0 then b else here("pass", "판"))
 end
-function Boards.live()
-	local rows = {}
-	Matches.each(function(m)
-		local n = {}
-		for _, w in m.who do
-			if w.p then table.insert(n, w.p.DisplayName) end
-		end
-		if #n > 0 then table.insert(rows, { table.concat(n, " · "), Maps.byId[m.map].name }) end
-	end)
-	write("live", rows)
+-- 이 서버에서 나온 배달왕들. 새 왕이 맨 위
+local kings = {}
+function Boards.king(q)
+	table.insert(kings, 1, { q.name, q.what })
+	kings[11] = nil
+	write("live", kings)
+	Boards.refresh()
 end
 function Boards.start()
-	Matches.onChange = Boards.live
-	Boards.live()
+	write("live", kings)
 	task.spawn(function()
 		while true do
 			Boards.refresh()

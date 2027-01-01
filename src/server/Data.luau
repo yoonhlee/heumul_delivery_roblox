@@ -7,19 +7,19 @@ local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Config, Skins = require(Shared.Config), require(Shared.Skins)
 
 local Data = {}
-local store, rankTotal, rankStreak
+local store, rankWins, rankPass
 local online = pcall(function()
 	store = DataStoreService:GetDataStore(Config.DATASTORE)
-	rankTotal = DataStoreService:GetOrderedDataStore(Config.DATASTORE .. "_total")
-	rankStreak = DataStoreService:GetOrderedDataStore(Config.DATASTORE .. "_streak")
+	rankWins = DataStoreService:GetOrderedDataStore(Config.DATASTORE .. "_wins")
+	rankPass = DataStoreService:GetOrderedDataStore(Config.DATASTORE .. "_pass")
 end)
-Data.rankTotal, Data.rankStreak = rankTotal, rankStreak
+Data.rankWins, Data.rankPass = rankWins, rankPass
 
-local ADD = { "coins", "total", "duo", "stars" } -- 더해지는 숫자
+local ADD = { "coins", "wins", "runs", "pass" } -- 더해지는 숫자: 젤리, 배달왕, 나간 대회, 통과한 판
 local profiles = {} -- [Player] = { cur, base, ready }
 
 local function fresh()
-	return { v = 1, coins = 0, total = 0, duo = 0, stars = 0, best = 0, streak = 0, skin = "strawberry", skins = { strawberry = true, soda = true }, rec = {}, badges = {}, seen = false }
+	return { v = 2, coins = 0, wins = 0, runs = 0, pass = 0, best = 0, skin = "strawberry", skins = { strawberry = true, soda = true }, badges = {} } -- best: 가장 좋은 등수 (0 = 아직 없음)
 end
 local function clean(d)
 	local f = fresh()
@@ -31,14 +31,6 @@ local function clean(d)
 	if not Skins.byId[f.skin] or not f.skins[f.skin] then f.skin = "strawberry" end
 	return f
 end
--- 기록 하나 = { n 배달 횟수, b 최고 연속, s 별, t 가장 빠른 시간 }. 열쇠는 "hill2" 처럼 동네+매운맛
-local function mergeRec(a, b)
-	if not a then return b end
-	if not b then return a end
-	local t = if (a.t or 0) == 0 then b.t elseif (b.t or 0) == 0 then a.t else math.min(a.t, b.t)
-	return { n = math.max(a.n or 0, b.n or 0), s = math.max(a.s or 0, b.s or 0), t = t or 0 }
-end
-
 function Data.get(p: Player)
 	local q = profiles[p]
 	return if q then q.cur else nil
@@ -81,21 +73,18 @@ function Data.save(p: Player, bye: boolean?)
 		return store:UpdateAsync("p" .. p.UserId, function(old)
 			local d = clean(old)
 			for k, v in add do d[k] = math.max(0, d[k] + v) end
-			d.best, d.streak, d.skin, d.seen = math.max(d.best, cur.best), cur.streak, cur.skin, cur.seen or d.seen
+			d.best = if d.best == 0 then cur.best elseif cur.best == 0 then d.best else math.min(d.best, cur.best)
+			d.skin = cur.skin
 			for id in cur.skins do d.skins[id] = true end
 			for id in cur.badges do d.badges[id] = true end
-			for k, v in cur.rec do d.rec[k] = mergeRec(d.rec[k], v) end
 			return d
 		end)
 	end)
 	if ok then
 		for k, v in add do q.base[k] += v end
 		pcall(function()
-			if add.total > 0 then rankTotal:SetAsync(tostring(p.UserId), cur.total) end
-			if cur.best > (q.rankBest or 0) and cur.best > 1 then
-				q.rankBest = cur.best
-				rankStreak:SetAsync(tostring(p.UserId), cur.best)
-			end
+			if add.wins > 0 then rankWins:SetAsync(tostring(p.UserId), cur.wins) end
+			if add.pass > 0 then rankPass:SetAsync(tostring(p.UserId), cur.pass) end
 		end)
 	else
 		warn("[저장] 실패:", r)

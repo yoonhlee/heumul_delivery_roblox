@@ -17,15 +17,6 @@
         },
         "hill": {
           "$path": "src/world/hill.rbxm"
-        },
-        "snow": {
-          "$path": "src/world/snow.rbxm"
-        },
-        "neon": {
-          "$path": "src/world/neon.rbxm"
-        },
-        "canyon": {
-          "$path": "src/world/canyon.rbxm"
         }
       }
     },
