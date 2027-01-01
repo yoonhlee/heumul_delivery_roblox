@@ -102,22 +102,26 @@ function Rig:update(dt, race, poses, al)
 		F = (if tall then 66 else 55) + self.rush * 11
 		self.focus = h
 		if not snap and self.t < 1.1 then sm = 1 - sst(0, 1.1, self.t) end
-	elseif self.mode == "fly" then -- 코스 훑기: 도착점에서 출발점 쪽으로 되돌아 날아온다
+	elseif self.mode == "fly" then -- 코스 훑기: 도착 문 앞에서 출발점까지 뒤로 물러나며 날아온다. 언덕 마을이 늘 뒤에 걸린다
 		local u = clamp(self.t / (self.dur or 7.2), 0, 1)
 		local e = u * u * (3 - 2 * u) * 0.75 + u * 0.25
-		local a, y = C:at(clamp(C.length * (1 - e) + 6, 0, C.length))
+		local top = C.length - 27
+		local a, y = C:at(top * (1 - e))
 		self.yaw = if snap then y else wrap(self.yaw + wrap(y - self.yaw) * (1 - exp(-dt * 1.6)))
-		local ya = self.yaw + math.pi + 0.55 * (self.side or 1)
+		local ya = self.yaw + (0.62 - 0.34 * e) * (self.side or 1)
 		self.fp = if snap then a else self.fp + (a - self.fp) * (1 - exp(-dt * 5))
-		P = create(self.fp.x - sin(ya) * 15, self.fp.y + 10.5 - 3 * e, self.fp.z - cos(ya) * 15)
-		A = self.fp + create(0, 0.5, 0)
+		local D = 15 + 3 * sin(u * math.pi)
+		P = create(self.fp.x - sin(ya) * D, self.fp.y + 6.5 + 3.5 * sin(u * math.pi), self.fp.z - cos(ya) * D)
+		A = self.fp + create(sin(self.yaw) * 3, 1.6, cos(self.yaw) * 3)
 		F = if tall then 70 else 52
 		self.focus = A
-	elseif self.mode == "grid" then -- 출발선 앞에서 선수들을 훑는다
-		local u = self.t
-		local x = -5.4 + u * 1.5
-		P, A = up3(C.start, create(x * 0.7, 2, 15.6 + u * 0.2)), up3(C.start, create(x * 0.45, 1.25, 7.2))
-		F = if tall then 62 else 40
+	elseif self.mode == "grid" then -- 줄지어 선 선수들을 넓게 보여 주고, 내 선수 앞으로 다가선다
+		local q = C.start.slots[(r.slot or 8)] or { 0, 7 }
+		local k = sst(0.15, 1.55, self.t)
+		local a, b = create(-7.5 + self.t * 0.8, 4.4, 22), create(q[1] + 0.35, 1.95, q[2] + 4.7 - self.t * 0.12)
+		local c, d = create(0, 1.5, 6), create(q[1], 1.55, q[2])
+		P, A = up3(C.start, a + (b - a) * k), up3(C.start, c + (d - c) * k)
+		F = if tall then 62 - 8 * k else 44 - 2 * k
 		self.focus = A
 	elseif self.mode == "goal" then -- 통과한 사람들
 		local g, a = C.goal, self.t * 0.1

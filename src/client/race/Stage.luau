@@ -638,7 +638,8 @@ local function decor(k, s, P, S, put2)
 		leg(x + b.look.e * 0.1, z, 0.7, s.o.y + 0.4)
 		for q = -1, 1, 2 do put(x, 0.35, z + q * 0.62, function() k:pen("vinyl") k:box(0.9, 2.5, 0.34, 0.16, P.rail[1]) end) end
 	end)
-	if s.pipes then -- 귤이 쏟아지는 관
+	if s.pipes then -- 귤이 쏟아지는 관. 카메라가 뚫고 지나가므로 따로 구워 비치게 한다
+		k = put2.veil
 		for _, x in s.pipes do
 			put(x, s.dy + 4.1, s.L - 0.6, function()
 				local pts = {}
@@ -646,13 +647,14 @@ local function decor(k, s, P, S, put2)
 				table.insert(pts, create(0, 2.4, 5))
 				table.insert(pts, create(0, 2.4, 7.5))
 				k:pen("vinyl")
-				k:hose(pts, 1.2, "#3fae5a", nil, nil, 26, { dense = 4, step = 0.3 })
-				k:lathe({ { 1.2, -0.3 }, { 1.42, -0.28 }, { 1.46, 0 }, { 1.42, 0.28 }, { 1.2, 0.3 }, { 1.14, 0.2 }, { 1.12, -0.2 }, { 1.2, -0.3 } }, 30, "#4abf68")
-				k:at(CFrame.new(0, 0.05, 0), function() k:lathe({ { 0.001, 0, 0, -1 }, { 1.18, 0, 0, -1 } }, 24, "#0d2413") end)
+				k:hose(pts, 1.32, "#3fae5a", nil, nil, 26, { dense = 4, step = 0.3 })
+				k:lathe({ { 1.32, -0.3 }, { 1.52, -0.28 }, { 1.56, 0 }, { 1.52, 0.28 }, { 1.32, 0.3 }, { 1.26, 0.2 }, { 1.24, -0.2 }, { 1.32, -0.3 } }, 30, "#4abf68")
+				k:at(CFrame.new(0, 0.05, 0), function() k:lathe({ { 0.001, 0, 0, -1 }, { 1.29, 0, 0, -1 } }, 24, "#0d2413") end)
 			end)
 		end
 		for e = -1, 1, 2 do leg(e * 6.9, s.L + 5.2, 0.6, s.o.y + s.dy + 6.2) end
 		put(0, s.dy + 6.5, s.L + 5.2, function() k:pen("vinyl") k:capx(0.5, 14.6, P.rail[1], P.rail[2], { seg = 24 }) end)
+		put2.box = { 9, s.dy + 1, s.dy + 9, s.L - 4, s.L + 8.5 }
 	end
 end
 
@@ -665,7 +667,7 @@ local KEY = {
 }
 local COL = { floor = "deck", solid = "post", hit = "acc", bump = "side" }
 function Stage.new(course, model, pal)
-	local self = setmetatable({ C = course, model = model, mov = {}, segs = {}, flows = {}, flags = {}, dancers = {}, foam = {}, made = {}, fly = {}, alive = true, pal = pal or course.spec.pal or 1 }, Stage)
+	local self = setmetatable({ C = course, model = model, mov = {}, segs = {}, flows = {}, flags = {}, dancers = {}, foam = {}, screens = {}, made = {}, fly = {}, alive = true, pal = pal or course.spec.pal or 1 }, Stage)
 	local P = PAL[self.pal]
 	self.P = P
 	local own = {}
@@ -769,7 +771,7 @@ function Stage:_build()
 			end
 		end
 		self:_pause()
-		local anew = { feet = {}, dancers = {}, flags = function(l) table.insert(lines, l) end }
+		local anew = { feet = {}, dancers = {}, veil = K.new(), flags = function(l) table.insert(lines, l) end }
 		decor(k, s, P, function(cf, w, h, t, a, c, op) table.insert(signs, { cf, w, h, t, a, c, op }) end, anew)
 		self:_pause()
 		local L = k:bake("Seg" .. si, function() self:_pause() end)
@@ -781,6 +783,14 @@ function Stage:_build()
 			end
 			self:_signs(signs, self.model, base)
 			for _, g in gone do swap(g) end
+		end
+		if anew.box then
+			local V = anew.veil:bake("Veil" .. si, function() self:_pause() end)
+			if V then
+				local base = W.cf(o, vector.zero, 1)
+				for _, e in V do e[1].CFrame, e[1].Parent = base * e[2], self.model end
+				table.insert(self.screens, { s = s, b = anew.box, L = V, t = 0 })
+			end
 		end
 		for _, l in lines do
 			local f = Deco.flags(self.model, s:toWorld(l[1][1], l[1][2], l[1][3]), s:toWorld(l[2][1], l[2][2], l[2][3]), s.i, function() self:_pause() end)
@@ -933,7 +943,6 @@ function Stage:_flowWater(b)
 		self:_flow(p, math.ceil(L.l / M) + 1, M, L.l, W.cf(b.pos, b.qv, b.qw) * CFrame.new(0, (L.h / 2 + 0.008 + layer * 0.006) * 4, 0), if layer == 1 then 8.5 else 6.2)
 	end
 end
--- 만국기 한 줄: 줄을 축으로 한꺼번에 흔들린다
 -- 부표가 물에 닿는 자리의 거품 고리
 function Stage:_foot(f)
 	local q = self.made.foot
@@ -1101,6 +1110,16 @@ function Stage:update(race, al, dt, rig, me)
 			local w = (b - a) / f.M
 			if p.Size.Z ~= f.size.Z * w then p.Size = f.size * V3(1, 1, w) end
 			W.move(p, f.base * CFrame.new(f.off.X, f.off.Y, ((a + b) / 2 - f.L / 2) * 4))
+		end
+	end
+	for _, q in self.screens do -- 카메라가 들어간 구조물은 비친다
+		local s, b = q.s, q.b
+		local x, y, z = s:toLocal(W.back(eye))
+		local d = max(math.abs(x) - b[1], b[2] - y, y - b[3], b[4] - z, z - b[5])
+		local t = floor((1 - ss(0, 2.5, d)) * 20 + 0.5) / 20
+		if t ~= q.t then
+			q.t = t
+			for _, p in q.L do p[1].Transparency = t end
 		end
 	end
 	Deco.wave(self.flags, T)

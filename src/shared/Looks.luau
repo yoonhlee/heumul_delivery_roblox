@@ -34,21 +34,21 @@ L.race_day = {
 	ground = L.hill.ground,
 }
 L.race_gold = {
-	light = { ClockTime = 16.9, GeographicLatitude = 28, ColorShift_Top = C("#7a4410"), Brightness = 2.7, OutdoorAmbient = C("#8d7f8c"), Ambient = C("#6c5f68") },
-	air = { Density = 0.3, Offset = 0.12, Color = C("#f7dcc0"), Decay = C("#eaa98a"), Glare = 0.5, Haze = 1.9 },
-	cc = { Brightness = 0.0, Contrast = 0.12, Saturation = 0.14, TintColor = C("#fff0dc") },
+	light = { ClockTime = 16.5, GeographicLatitude = 28, ColorShift_Top = C("#8a4e10"), Brightness = 3, OutdoorAmbient = C("#857a92"), Ambient = C("#645a6c") },
+	air = { Density = 0.25, Offset = 0.1, Color = C("#f9dcb4"), Decay = C("#8fa6cf"), Glare = 0.4, Haze = 1.3 },
+	cc = { Brightness = 0.0, Contrast = 0.15, Saturation = 0.18, TintColor = C("#fff3e0") },
 	bloom = { Intensity = 0.4, Size = 28, Threshold = 1.8 }, rays = { Intensity = 0.1, Spread = 0.8 },
 	clouds = { Cover = 0.6, Density = 0.5, Color = C("#ffe9d2") },
 	water = { WaterColor = C("#0e5866"), WaterTransparency = 0.42, WaterReflectance = 0.65, WaterWaveSize = 0.14, WaterWaveSpeed = 9 },
 	ground = L.hill.ground,
 }
 L.race_dusk = {
-	light = { ClockTime = 17.72, GeographicLatitude = 24, ColorShift_Top = C("#8a3a3a"), Brightness = 2.2, OutdoorAmbient = C("#8c7ca8"), Ambient = C("#6a5c86"), EnvironmentDiffuseScale = 0.7 },
-	air = { Density = 0.32, Offset = 0.1, Color = C("#eab0c0"), Decay = C("#9a6bb0"), Glare = 0.6, Haze = 2.1 },
-	cc = { Brightness = 0.02, Contrast = 0.12, Saturation = 0.16, TintColor = C("#ffeaf4") },
-	bloom = { Intensity = 0.55, Size = 30, Threshold = 1.5 }, rays = { Intensity = 0.1, Spread = 0.9 },
-	clouds = { Cover = 0.62, Density = 0.55, Color = C("#f7c3cf") },
-	water = { WaterColor = C("#1b4f74"), WaterTransparency = 0.4, WaterReflectance = 0.75, WaterWaveSize = 0.12, WaterWaveSpeed = 8 },
+	light = { ClockTime = 17.2, GeographicLatitude = 24, ColorShift_Top = C("#b8502c"), Brightness = 3.1, OutdoorAmbient = C("#6f64a0"), Ambient = C("#564a7c"), EnvironmentDiffuseScale = 0.6 },
+	air = { Density = 0.25, Offset = 0.08, Color = C("#f2a8a4"), Decay = C("#7c62b0"), Glare = 0.5, Haze = 1.35 },
+	cc = { Brightness = 0.01, Contrast = 0.16, Saturation = 0.18, TintColor = C("#fff0ee") },
+	bloom = { Intensity = 0.5, Size = 30, Threshold = 1.7 }, rays = { Intensity = 0.1, Spread = 0.9 },
+	clouds = { Cover = 0.62, Density = 0.55, Color = C("#ffc2b4") },
+	water = { WaterColor = C("#14606e"), WaterTransparency = 0.4, WaterReflectance = 0.75, WaterWaveSize = 0.14, WaterWaveSpeed = 8 },
 	ground = L.hill.ground,
 }
 return L

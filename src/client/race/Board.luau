@@ -8,31 +8,28 @@ local GREEN = hex("#22a366")
 local Board = {}
 Board.__index = Board
 
--- "[스페이스] 점프 · *몸 날리기*" → 자판 모양과 노란 강조가 섞인 한 줄
-local function pieces(str)
-	local out, cur, mode = {}, "", "t"
-	local function push() if cur ~= "" then table.insert(out, { mode, cur }) end cur = "" end
-	for _, c in utf8.codes(str) do
-		local ch = utf8.char(c)
-		if ch == "[" then push() mode = "k"
-		elseif ch == "]" then push() mode = "t"
-		elseif ch == "*" then push() mode = if mode == "b" then "t" else "b"
-		else cur ..= ch end
-	end
-	push()
-	return out
-end
+-- "[스페이스] 점프 · *몸 날리기*" → 자판 모양과 노란 강조가 섞인 한 줄. 자판이 아닌 글은 한 덩어리로 둬야 낱말 사이가 안 벌어진다
+local SAFE = { ["&"] = "&amp;", ["<"] = "&lt;", [">"] = "&gt;" }
 local function rich(parent, str, size, color)
-	for n, q in pieces(str) do
-		local o
-		if q[1] == "k" then
-			o = new("Frame", { AutomaticSize = Enum.AutomaticSize.XY, BackgroundColor3 = WHITE }, { UI.round(size * 0.3), UI.pad(size * 0.42, size * 0.06), UI.text(q[2], size * 0.84, { TextColor3 = INK }) })
-		else
-			o = UI.text(q[2], size, { TextColor3 = if q[1] == "b" then hex("#ffd23f") else color })
-		end
-		o.LayoutOrder = n
-		o.Parent = parent
+	local n = 0
+	local function add(o)
+		n += 1
+		o.LayoutOrder, o.Parent = n, parent
 	end
+	local function text(q)
+		if q == "" then return end
+		q = string.gsub(string.gsub(q, "[&<>]", SAFE), "%*([^%*]*)%*", '<font color="#ffd23f">%1</font>')
+		add(UI.text(q, size, { TextColor3 = color, RichText = true }))
+	end
+	local at = 1
+	while true do
+		local i, j, key = string.find(str, "%[([^%]]*)%]", at)
+		if not i then break end
+		text(string.match(string.sub(str, at, i - 1), "^%s*(.-)%s*$"))
+		add(new("Frame", { AutomaticSize = Enum.AutomaticSize.XY, BackgroundColor3 = WHITE }, { UI.round(size * 0.3), UI.pad(size * 0.42, size * 0.06), UI.text(key, size * 0.84, { TextColor3 = INK }) }))
+		at = j + 1
+	end
+	text(string.match(string.sub(str, at), "^%s*(.-)%s*$"))
 end
 
 -- 흐물이 얼굴 그림
