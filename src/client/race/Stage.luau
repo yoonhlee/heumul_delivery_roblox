@@ -228,7 +228,9 @@ function D.stamp(k, L, P, b, s, S) -- 커다란 고무도장이 매달려 흔들
 		k:lathe(K.soft({ { 0.001, -h / 2 - 0.02 }, { r * 0.5, -h / 2 - 0.02 }, { r * 0.82, -h / 2 - 0.015 }, { r * 0.93, -h / 2 + 0.05 }, { r * 0.985, -h / 2 + 0.17 }, { r * 0.965, -h / 2 + 0.29 }, { r * 0.90, -h / 2 + 0.36 } }, 3), 40, P.hit[1])
 		k:lathe(K.soft({ { r * 0.90, -h / 2 + 0.34 }, { r * 0.975, -h / 2 + 0.40 }, { r * 0.998, -h / 2 + 0.52 }, { r, 0 }, { r * 0.995, h / 2 - 0.40 }, { r * 0.95, h / 2 - 0.20 }, { r * 0.82, h / 2 - 0.05 }, { r * 0.6, h / 2 + 0.03 }, { r * 0.42, h / 2 + 0.07 }, { 0.31, h / 2 + 0.14 }, { 0.255, h / 2 + 0.24 }, { 0.25, h / 2 + 0.34 }, { 0.30, h / 2 + 0.44 }, { 0.32, h / 2 + 0.53 }, { 0.27, h / 2 + 0.63 }, { 0.15, h / 2 + 0.69 }, { 0.001, h / 2 + 0.70 } }, 3), 40, P.hit[2])
 	end)
-	for e = -1, 1, 2 do S(CFrame.new(0, y + 0.05, e * (r - 0.03)) * A(0, if e > 0 then pi else 0, 0), 1.2, 0.75, "반송", P.hit[2], P.hit[1], { clear = true, k = 0.92 }) end
+	for e = 0, 1 do -- 휜 겉면을 따라 한 글자씩 붙인다
+		for i, c in { "반", "송" } do S(CFrame.new(0, y + 0.03, 0) * A(0, e * pi + (1.5 - i) * -0.66, 0) * CFrame.new(0, 0, -r + 0.02), 0.72, 0.78, c, P.hit[2], P.hit[1], { clear = true, k = 0.92 }) end
+	end
 end
 function D.drum(k, L, P)
 	local r, w = L.r, L.w
@@ -354,10 +356,10 @@ function D.orange(k, L) -- 귤: 땀구멍이 오톨도톨한 껍질과 꼭지
 		local t = (i % S) / S * TAU
 		local n = create(cos(t) * q[3], q[4], sin(t) * q[3])
 		local g = create(math.noise(n.x * 9, n.y * 9, 1 + L.seed), math.noise(n.y * 9, n.z * 9, 5), math.noise(n.z * 9, n.x * 9, 9))
-		local m = 0.94 + 0.13 * math.noise(n.x * 14, n.y * 14, n.z * 14)
-		local c = c1:Lerp(c2, clamp(0.5 + math.noise(n.x * 2, n.y * 2, n.z * 2 + L.seed), 0, 1))
+		local m = 0.98 + 0.06 * math.noise(n.x * 14, n.y * 14, n.z * 14)
+		local c = c1:Lerp(c2, clamp(0.5 + 0.4 * math.noise(n.x * 2, n.y * 2, n.z * 2 + L.seed), 0, 1))
 		if j > 20 then c = c:Lerp(green, 0.75) end
-		return create(cos(t) * q[1], q[2], sin(t) * q[1]), norm(n + g * 0.28), K.shade(c, m)
+		return create(cos(t) * q[1], q[2], sin(t) * q[1]), norm(n + g * 0.14), K.shade(c, m)
 	end)
 	k:at(CFrame.new(0, r * 0.9, 0) * A(0.12, 0, 0), function() k:lathe({ { 0.07, 0 }, { 0.05, 0.05 }, { 0.045, 0.13 }, { 0.001, 0.135 } }, 8, "#56702a") end)
 	for i = 0, 1 do

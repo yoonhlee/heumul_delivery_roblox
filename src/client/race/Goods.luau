@@ -1,41 +1,235 @@
 --!nonstrict
 --!native
--- 물건 스무 가지 (거친 판: 상자)
+--!optimize 2
+-- 머리에 인 물건들. 같은 물건은 한 번만 빚어 두고 베껴 쓴다. 형용사는 빛깔과 질감으로 드러난다.
+local AssetService = game:GetService("AssetService")
 local Cl = script.Parent.Parent
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Words = require(Shared.race.Words)
-local W = require(Cl.view.W)
 local V = require(Shared.sim.Vec)
+local W = require(Cl.view.W)
+local K, Things = require(script.Parent.Kit), require(script.Parent.Things)
+local create, norm, mag = vector.create, vector.normalize, vector.magnitude
+local min, max, clamp, sin, cos, pi, abs, exp = math.min, math.max, math.clamp, math.sin, math.cos, math.pi, math.abs, math.exp
+local UP, zero, one = create(0, 1, 0), vector.zero, vector.one
+local FAR = CFrame.new(0, -500, 0)
+local WHITE = Color3.new(1, 1, 1)
 local Goods = {}
 Goods.__index = Goods
-function Goods.tall(id) return 1.1 end
+function Goods.tall(id) return Things.TALL[id] or 1.5 end
+
+-- ── 형용사의 겉모습 ── { 색 바꾸기, 비침, 재질 }
+local function finish(adj, k)
+	if adj == "heavy" then -- 무쇠
+		return function(c) local l = c.R * 0.3 + c.G * 0.55 + c.B * 0.15 return Color3.new(l * 0.46 + 0.13, l * 0.49 + 0.14, l * 0.54 + 0.16):Lerp(c, 0.30 - 0.14 * k) end, 0.14 + 0.08 * k, Enum.Material.Metal
+	elseif adj == "fragile" then -- 얇은 백자
+		return function(c) return c:Lerp(Color3.fromHex("#fdfaf3"), 0.28 + 0.22 * k) end, 0.16 + 0.08 * k
+	elseif adj == "slippery" then -- 기름칠
+		return function(c) return c:Lerp(WHITE, 0.03) end, 0.20 + 0.14 * k
+	elseif adj == "bouncy" then -- 말랑 젤리
+		return function(c) local h, s, v = c:ToHSV() return Color3.fromHSV(h, min(1, s * 1.16), min(1, v * 1.08 + 0.02)) end, 0.10
+	elseif adj == "floaty" then
+		return function(c) return c:Lerp(WHITE, 0.14 + 0.08 * k) end, 0.02
+	end
+	return function(c) return c end, nil
+end
+local function level(combo) return clamp(math.round((combo.s - 0.5) / 2 * 2) / 2, 0, 1) end
+local geo, made = {}, {} -- 모양(색 없이), 구워 둔 부품
+local broken = false
+Goods.pause = function() end
+local function shape(id)
+	local g = geo[id]
+	if g == nil then
+		g = Things.build(id)
+		geo[id] = g
+	end
+	return g
+end
+-- 구워 둔 부품 묶음: { { 부품, 가운데 CFrame, 휘는 자료 }, … }
+local function bake(combo)
+	local id, adj, lv = combo.noun.id, combo.adj.id, level(combo)
+	local key = id .. adj .. lv
+	local m = made[key]
+	if m then
+		while m == true do task.wait() m = made[key] end
+		return m or nil
+	end
+	if broken then return nil end
+	made[key] = true
+	local ok, r = pcall(function()
+		local g = shape(id)
+		Goods.pause()
+		local fn, refl, mat = finish(adj, lv)
+		local seen = {}
+		local t = K.new()
+		for slot, b in g.s do
+			local C = table.create(#b.c)
+			for i, c in b.c do
+				local q = seen[c]
+				if not q then q = fn(c) seen[c] = q end
+				C[i] = q
+			end
+			t.s[slot] = setmetatable({ p = b.p, n = b.n, c = C, t = b.t }, getmetatable(b))
+		end
+		local L = t:bake(id, Goods.pause)
+		for _, q in L do
+			local p = q[1]
+			if p.Material == Enum.Material.SmoothPlastic then
+				if mat then p.Material = mat end
+				p.Reflectance = if refl then max(refl, p.Reflectance) else p.Reflectance
+			end
+			if string.find(p.Name, "_glass") then
+				p.Material, p.Transparency, p.Reflectance = Enum.Material.Glass, if adj == "heavy" then 0.12 else 0.34, 0.16
+				p.DoubleSided = true
+			end
+		end
+		return L
+	end)
+	if not ok then
+		broken = true
+		warn("[흐물 배달] 물건 모양을 못 만들어 상자로 바꿨어요: " .. tostring(r))
+	end
+	made[key] = if ok then r else false
+	return if ok then r else nil
+end
+Goods.bake = bake
+-- 놀이가 시작되기 전에 이번 판의 물건을 다 빚어 둔다
 function Goods.new(race, model)
-	return setmetatable({ model = model, v = {} }, Goods)
+	local self = setmetatable({ model = model, v = {}, t = 0, live = true, race = race }, Goods)
+	task.spawn(function()
+		local t0 = os.clock()
+		Goods.pause = function() if os.clock() - t0 > 0.004 then task.wait() t0 = os.clock() end end
+		for _, r in race.runners do
+			if not self.live then return end
+			if r.combo then bake(r.combo) end
+			Goods.pause()
+		end
+		self.done = true
+	end)
+	return self
 end
-function Goods:ceremony(combo) end
+
+-- ── 물건 하나 ──
+local function view(self, combo)
+	local id = combo.noun.id
+	local q = { id = id, combo = combo, parts = {}, t = 0, fit = Things.FIT[id] or {}, h = combo.noun.size, s = 1, bx = 0, bz = 0 }
+	task.spawn(function()
+		local L = bake(combo)
+		if q.dead then return end
+		if not L then
+			local h = combo.noun.size
+			local p = W.part(self.model, Vector3.new(h.x, h.y, h.z) * 8, Color3.fromHSV(Words.index(Words.NOUNS, id) / 20, 0.5, 1))
+			q.parts[1] = { p = p, size = p.Size, off = Vector3.new(0, h.y * 4, 0) }
+			return
+		end
+		for i, x in L do
+			local p = x[1]:Clone()
+			p.CFrame = FAR
+			p.Parent = self.model
+			q.parts[i] = { p = p, size = p.Size, off = x[2].Position, tr = p.Transparency }
+		end
+	end)
+	return q
+end
+Goods.view = view
+local function kill(q)
+	q.dead = true
+	for _, x in q.parts do x.p:Destroy() end
+end
+-- o: 기준 자리(머리에 닿는 점 또는 가운데), 축 셋, u: 0 이고 있음 · 1 굴러다님
+local function draw(q, o, x, y, z, u, s, fade)
+	local f = q.fit
+	if f.back then x, z = -x, -z end
+	if f.lay and u > 0 then y, z = z, -y end -- 누운 기린
+	local K0 = f.k or 1
+	local c
+	if u > 0 then
+		c = if f.k then (f.c - f.at) * K0 else f.c or create(0, q.h.y, 0)
+		o -= (x * c.x + y * c.y + z * c.z) * s
+	end
+	local wob = q.wob or 0
+	local sx, sy = s * (1 + wob), s * (1 - wob * 1.6)
+	local cf = CFrame.fromMatrix(W.pos(o), Vector3.new(x.x, x.y, x.z), Vector3.new(y.x, y.y, y.z), Vector3.new(z.x, z.y, z.z))
+	if u == 0 and (abs(q.bx) > 1e-3 or abs(q.bz) > 1e-3) then -- 흔들려 기운다
+		local bx, bz = q.bx, q.bz
+		if f.back then bx, bz = -bx, -bz end
+		cf *= CFrame.fromEulerAnglesXYZ(clamp(bz * 0.62, -0.5, 0.5), 0, clamp(-bx * 0.62, -0.5, 0.5))
+	end
+	local scaled = sx ~= q.lx or sy ~= q.ly
+	q.lx, q.ly = sx, sy
+	for _, e in q.parts do
+		if scaled then e.p.Size = Vector3.new(e.size.X * sx, e.size.Y * sy, e.size.Z * sx) end
+		if fade ~= e.fade then e.fade = fade e.p.LocalTransparencyModifier = fade end
+		W.move(e.p, cf * CFrame.new(e.off.X * sx, e.off.Y * sy, e.off.Z * sx))
+	end
+	q.hid = false
+end
+Goods.draw = draw
+local function hide(q)
+	if q.hid then return end
+	q.hid = true
+	for _, e in q.parts do W.move(e.p, FAR) end
+end
 function Goods:tick(race, poses, dt)
-	for _, p in race.parcels do p.pp, p.pqv, p.pqw = p.cp or p.pos, p.cqv or p.qv, p.cqw or p.qw p.cp, p.cqv, p.cqw = p.pos, p.qv, p.qw if p.warp then p.pp, p.warp = p.pos, false end end
-end
-function Goods:render(race, poses, al, dt, rig)
-	for i, p in race.parcels do
-		local q = self.v[i]
-		if p.state ~= "off" and (not q or q.id ~= p.combo.noun.id) then
-			if q then q.p:Destroy() end
-			local h = p.it.size
-			q = { id = p.combo.noun.id, p = W.part(self.model, Vector3.new(h.x, h.y, h.z) * 8, Color3.fromHSV(Words.index(Words.NOUNS, p.combo.noun.id) / 20, 0.5, 1)) }
-			self.v[i] = q
-		end
-		if not q then continue end
-		if p.state == "held" and p.by then
-			local c, x, y, z = poses[p.by.idx]:cargoAt(al)
-			W.move(q.p, CFrame.fromMatrix(W.pos(c + y * p.it.size.y), Vector3.new(x.x, x.y, x.z), Vector3.new(y.x, y.y, y.z), Vector3.new(z.x, z.y, z.z)))
-		elseif p.state == "loose" then
-			local v, w = V.qSlerp(p.pqv or p.qv, p.pqw or p.qw, p.qv, p.qw, al)
-			W.move(q.p, W.cf((p.pp or p.pos) + (p.pos - (p.pp or p.pos)) * al, v, w))
-		else
-			W.move(q.p, CFrame.new(0, -500, 0))
-		end
+	for _, p in race.parcels do
+		p.pp, p.pqv, p.pqw = p.cp or p.pos, p.cqv or p.qv, p.cqw or p.qw
+		p.cp, p.cqv, p.cqw = p.pos, p.qv, p.qw
+		if p.warp then p.pp, p.warp = p.pos, false end
 	end
 end
-function Goods:destroy() end
+function Goods:render(race, poses, al, dt, rig)
+	self.t += dt
+	local eye = W.back(workspace.CurrentCamera.CFrame.Position)
+	for i, p in race.parcels do
+		local q = self.v[i]
+		if p.state == "off" then
+			if q then kill(q) self.v[i] = nil end
+			continue
+		end
+		if not q or q.combo ~= p.combo then
+			if q then kill(q) end
+			q = view(self, p.combo)
+			self.v[i] = q
+		end
+		if #q.parts == 0 then continue end
+		q.t += dt
+		-- 새로 나올 때 뿅
+		local u = min(1, q.t / 0.24)
+		local s = if u >= 1 then 1 else 0.6 + 0.4 * (1 + 2.2 * (u - 1) ^ 3 + 1.2 * (u - 1) ^ 2)
+		local a, lv = p.combo.adj.id, level(p.combo)
+		q.wob = if a == "bouncy" then sin(self.t * 9 + i) * (0.012 + 0.014 * lv) elseif a == "floaty" then 0.008 * sin(self.t * 2.4 + i) else 0
+		if p.state == "held" and p.by then
+			local r = p.by
+			if r.out then hide(q) continue end
+			local c, x, y, z, bx, bz = poses[r.idx]:cargoAt(al)
+			q.bx, q.bz = bx, bz
+			if a == "flopping" then -- 팔딱팔딱
+				local w = sin(self.t * 13 + i * 2) * (0.10 + 0.10 * lv) * (0.5 + 0.5 * sin(self.t * 1.7 + i))
+				q.bx += w
+			end
+			if a == "floaty" then c += y * (0.03 + 0.02 * sin(self.t * 2.2 + i)) end
+			local l = mag(c + y * 0.3 - eye)
+			draw(q, c, x, y, z, 0, s, if rig and rig.show then 0 else clamp((2.7 - l) / 1.3, 0, 0.86))
+		elseif p.state == "loose" then
+			local v, w = V.qSlerp(p.pqv or p.qv, p.pqw or p.qw, p.qv, p.qw, al)
+			local x, y, z = V.qAxes(v, w)
+			draw(q, (p.pp or p.pos) + (p.pos - (p.pp or p.pos)) * al, x, y, z, 1, s, 0)
+		else
+			hide(q)
+		end
+	end
+	if self.show then
+		local c = self.show
+		c.t += dt
+	end
+end
+function Goods:ceremony(combo) end
+function Goods:destroy()
+	self.live = false
+	for i, q in self.v do kill(q) self.v[i] = nil end
+end
+-- 대회장을 떠날 때: 구워 둔 것을 비운다
+function Goods.clear()
+	for key, L in made do if type(L) == "table" then for _, q in L do q[1]:Destroy() end end made[key] = nil end
+end
 return Goods

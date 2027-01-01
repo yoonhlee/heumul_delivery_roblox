@@ -4,7 +4,7 @@
 -- 공기놀이터 만들기 도구: 빵빵한 비닐 튜브, 무늬를 오려 붙인 매트, 택배 상자. 단위는 미터.
 -- 무늬는 그림이 아니라 면을 잘라 색을 입힌 것이라 코앞에서도 경계가 또렷하다.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-local Mesh = require(Shared.Mesh)
+local Mesh, Sdf = require(Shared.Mesh), require(Shared.Sdf)
 local create, norm, cross, dot, mag = vector.create, vector.normalize, vector.cross, vector.dot, vector.magnitude
 local sin, cos, pi, floor, max, min, abs, sqrt, exp = math.sin, math.cos, math.pi, math.floor, math.max, math.min, math.abs, math.sqrt, math.exp
 local TAU = pi * 2
@@ -140,6 +140,35 @@ function K:ball(r, seg, col)
 		R[i + 1] = { max(1e-4, cos(a) * r), sin(a) * r, cos(a), sin(a) }
 	end
 	self:lathe(R, seg, col)
+end
+-- 달걀: 반지름이 축마다 다른 공. col(방향, 자리) 도 된다
+function K:egg(r, seg, col, f)
+	local n = math.ceil(seg * 0.6)
+	local fn = type(col) == "function"
+	if not fn then col = C(col) end
+	self:grid(seg, n, function(i, j)
+		local a, t = i / seg * TAU, -pi / 2 + pi * j / n
+		local d = create(cos(a) * cos(t), sin(t), sin(a) * cos(t))
+		local p = d * r * (if f then f(d) else 1)
+		local m = norm(d / r)
+		return p, m, if fn then col(d, p) else col
+	end)
+end
+-- 거리 함수로 빚은 덩어리를 지금 자리에
+function K:sdf(f, lo, hi, h, col)
+	local m = Sdf.mesh(f, lo, hi, h)
+	local fn = type(col) == "function"
+	if not fn then col = C(col) end
+	local base = #self.b.p
+	for i, p in m.p do v(self, p, m.n[i], if fn then col(p, m.n[i]) else col) end
+	local T = self.b.t
+	for _, t in m.t do T[#T + 1] = { t[1] + base, t[2] + base, t[3] + base } end
+end
+-- 점마다 굵기가 다른 관
+function K:tub(P, R, seg, col, o)
+	local m = Mesh.new()
+	m:tube(P, R, seg, if type(col) == "function" then col else C(col), o)
+	self.b:merge(m, self.cf)
 end
 -- ── 통통한 튜브 (y축) ── 이음매마다 잘록하고 어둡다
 local WR = 0
@@ -567,7 +596,7 @@ function K:parcel(w, h, l, seed, faces)
 end
 
 -- ── 굽기 ── 재질마다 메시 하나(넘치면 여럿). 돌려주는 것: { { 부품, 원점에서 가운데까지 }, … }
-K.LOOK = { vinyl = { "SmoothPlastic", 0.05 }, mat = { "SmoothPlastic", 0 }, card = { "SmoothPlastic", 0 }, metal = { "SmoothPlastic", 0.18 }, lamp = { "Neon", 0 }, foam = { "SmoothPlastic", 0 } }
+K.LOOK = { vinyl = { "SmoothPlastic", 0.05 }, mat = { "SmoothPlastic", 0 }, card = { "SmoothPlastic", 0 }, metal = { "SmoothPlastic", 0.18 }, lamp = { "Neon", 0 }, foam = { "SmoothPlastic", 0 }, gold = { "SmoothPlastic", 0.22 }, glass = { "Glass", 0.16 } }
 local MAXT, MAXV = 17000, 54000
 function K:bake(name, pause)
 	local out = {}

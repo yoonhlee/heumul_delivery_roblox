@@ -50,5 +50,32 @@ local L = {
 	},
 	DAY = DAY,
 } :: any
-L.race_day, L.race_gold, L.race_dusk = L.hill, L.hill, L.hill
+-- 배달 대회: 첫 판은 맑은 낮, 둘째 판은 해 기우는 오후, 결승은 분홍빛 저녁
+L.race_day = {
+	light = { ClockTime = 14.6, GeographicLatitude = 34, ColorShift_Top = C("#2c2008"), Brightness = 2.45, OutdoorAmbient = C("#8d8d9c"), Ambient = C("#66646e") },
+	air = { Density = 0.25, Offset = 0.1, Color = C("#cfe2f5"), Decay = C("#8fb3dc"), Glare = 0.2, Haze = 1.1 },
+	cc = { Brightness = 0.0, Contrast = 0.12, Saturation = 0.16, TintColor = C("#fff9f0") },
+	bloom = { Intensity = 0.3, Size = 24, Threshold = 1.9 }, rays = { Intensity = 0.05, Spread = 0.6 },
+	clouds = { Cover = 0.58, Density = 0.5, Color = C("#ffffff") },
+	water = { WaterColor = C("#0d5f80"), WaterTransparency = 0.45, WaterReflectance = 0.5, WaterWaveSize = 0.16, WaterWaveSpeed = 10 },
+	ground = L.hill.ground,
+}
+L.race_gold = {
+	light = { ClockTime = 16.9, GeographicLatitude = 28, ColorShift_Top = C("#7a4410"), Brightness = 2.7, OutdoorAmbient = C("#8d7f8c"), Ambient = C("#6c5f68") },
+	air = { Density = 0.3, Offset = 0.12, Color = C("#f7dcc0"), Decay = C("#eaa98a"), Glare = 0.5, Haze = 1.9 },
+	cc = { Brightness = 0.0, Contrast = 0.12, Saturation = 0.14, TintColor = C("#fff0dc") },
+	bloom = { Intensity = 0.4, Size = 28, Threshold = 1.8 }, rays = { Intensity = 0.1, Spread = 0.8 },
+	clouds = { Cover = 0.6, Density = 0.5, Color = C("#ffe9d2") },
+	water = { WaterColor = C("#0e5866"), WaterTransparency = 0.42, WaterReflectance = 0.65, WaterWaveSize = 0.14, WaterWaveSpeed = 9 },
+	ground = L.hill.ground,
+}
+L.race_dusk = {
+	light = { ClockTime = 17.72, GeographicLatitude = 24, ColorShift_Top = C("#8a3a3a"), Brightness = 2.2, OutdoorAmbient = C("#8c7ca8"), Ambient = C("#6a5c86"), EnvironmentDiffuseScale = 0.7 },
+	air = { Density = 0.32, Offset = 0.1, Color = C("#eab0c0"), Decay = C("#9a6bb0"), Glare = 0.6, Haze = 2.1 },
+	cc = { Brightness = 0.02, Contrast = 0.12, Saturation = 0.16, TintColor = C("#ffeaf4") },
+	bloom = { Intensity = 0.55, Size = 30, Threshold = 1.5 }, rays = { Intensity = 0.1, Spread = 0.9 },
+	clouds = { Cover = 0.62, Density = 0.55, Color = C("#f7c3cf") },
+	water = { WaterColor = C("#1b4f74"), WaterTransparency = 0.4, WaterReflectance = 0.75, WaterWaveSize = 0.12, WaterWaveSpeed = 8 },
+	ground = L.hill.ground,
+}
 return L

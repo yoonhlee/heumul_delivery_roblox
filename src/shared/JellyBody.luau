@@ -26,7 +26,7 @@ local function seg(p, a, b)
 	local d = b - a
 	return mag(p - a - d * clamp(dot(p - a, d) / dot(d, d), 0, 1))
 end
-local function weights(p)
+function J.weights(p)
 	local L, R = if p.x > 0 then 0 else 0.5, if p.x < 0 then 0 else 0.5
 	local hi = max(0, p.y - 0.32) * 1.4
 	local d = {
@@ -75,7 +75,7 @@ function J.geometry()
 	if cache then return cache end
 	local m = Sdf.mesh(body, create(-0.52, -0.06, -0.44), create(0.52, 1.66, 0.46), 0.052)
 	local W = table.create(#m.p)
-	for i, p in m.p do W[i] = weights(p) end
+	for i, p in m.p do W[i] = J.weights(p) end
 	cache = { m = m, w = W }
 	return cache
 end

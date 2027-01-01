@@ -29,7 +29,7 @@ local function axes(qv, qw) return qRot(qv, qw, X), qRot(qv, qw, UP), qRot(qv, q
 local function bones() return { p = table.create(7, zero), x = table.create(7, X), y = table.create(7, UP), z = table.create(7, Z), s = table.create(7, one) } end
 local function arm() return { a = zero, b = zero, c = zero, d = zero, n = X, th = 1, cv = 0.6 } end
 local function cargo() return { p = zero, qv = zero, qw = 1, bx = 0, bz = 0, k = 0 } end
-Pose.HOLD = {} -- [명사] = { 손 높이, 반폭 } : 물건을 빚으면서 잰다
+Pose.HOLD = require(script.Parent.Things).HOLD -- [명사] = { 손 높이, 반폭 }
 local DEF = { 0.34, 0.34 }
 
 function Pose.new(idx)
@@ -68,6 +68,7 @@ function Pose:tick(r, dt, o)
 	local hv, sn, cs = hyp(vx, vz), sin(r.yaw), cos(r.yaw)
 	local fv = vx * sn + vz * cs
 	s.yaw = r.yaw
+	c.yaw = r.yaw
 	-- 기울기: 빨라지면 앞으로, 꺾으면 안쪽으로, 날리면 납작 엎드린다
 	local lv = s.lv or vel
 	local ax, az = (vel.x - lv.x) / dt, (vel.z - lv.z) / dt
