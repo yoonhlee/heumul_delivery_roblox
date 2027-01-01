@@ -499,7 +499,7 @@ function Race:_settle(r)
 end
 
 -- 시상식: 우승자는 단상 위, 나머지는 뒤에 둘러선다
-local SEAT = { { -1.75, 0.8 }, { 1.75, 0.8 }, { -2.9, 0.1 }, { 2.9, 0.1 }, { -3.95, -0.8 }, { 3.95, -0.8 } }
+local SEAT = { { -1.75, 0.8 }, { 2.75, 0.6 }, { -2.9, 0.1 }, { 3.85, 0 }, { -3.95, -0.8 }, { 1.75, 1.7 } } -- 왼쪽 앞은 우승자의 물건 자리
 function Race:ceremony()
 	local g, w = self.course.goal, self.done[1]
 	if not (g.stand and w) then return nil end
@@ -567,7 +567,9 @@ end
 -- 바다에서 돌아온 사람이 빈손이면 처음 맡았던 물건을 다시 준다
 function Race:regive(r)
 	if r.parcel then return end
-	local p = self:give(r, r.combo)
+	local c = r.combo
+	for _, q in self.parcels do if q.state ~= "off" and q.combo.noun.id == c.noun.id then c = self:draw() break end end -- 그새 남의 손에 있으면 다른 것
+	local p = self:give(r, c)
 	self:emit({ t = "regive", p = r.idx, id = p.id, pos = r.pos })
 end
 

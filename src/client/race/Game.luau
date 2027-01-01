@@ -9,7 +9,7 @@ local Config = require(Shared.Config)
 local Show, Race, Words, Item, Wear, Courses = require(Shared.race.Show), require(Shared.race.Race), require(Shared.race.Words), require(Shared.race.Item), require(Shared.race.Wear), require(Shared.race.Courses)
 local Cl = script.Parent.Parent
 local UI, Input, Look, Audio = require(Cl.ui.UI), require(Cl.Input), require(Cl.Look), require(Cl.Audio)
-local W, Fx = require(Cl.view.W), require(Cl.view.Fx)
+local W, Fx, Curtain = require(Cl.view.W), require(Cl.view.Fx), require(Cl.ui.Curtain)
 local Rig, Board, Pose, Link, Stage, Crowd, Goods, Burst = require(script.Parent.Rig), require(script.Parent.Board), require(script.Parent.Pose), require(script.Parent.Link), require(script.Parent.Stage), require(script.Parent.Crowd), require(script.Parent.Goods), require(script.Parent.Burst)
 local DT = Race.DT
 local create, mag, zero = vector.create, vector.magnitude, vector.zero
@@ -115,6 +115,7 @@ local function swap()
 	nxt = nil
 	if cur then cur:free() end
 	cur = s
+	Curtain.open()
 	local spec = Courses[s.info.id]
 	s.model.Parent = folder
 	Look.set("race_" .. spec.sky)
@@ -198,8 +199,11 @@ local function over(s)
 	s.slow = if won then 0.35 else 0.5
 	if not final then
 		board:shout(if s.me and not ok then "마감! 탈락" else "마감!", if s.me and not ok then "bad" else "go", 1.7)
-	elseif not won and s.me then
-		board:shout("아깝다!", "bad", 1.6)
+	else -- 누가 초인종을 눌렀는지는 모두가 본다
+		local w = s.race.done[1]
+		if w then s.rig:set("ring", { who = w.idx }) end
+		board:hud(false)
+		board:shout("딩동!", "go", 1.5, "top")
 	end
 	Audio.cue("over", if s.me then ok == true else nil)
 end
@@ -220,7 +224,7 @@ local function result(s, list)
 		local look = s.looks[q[2]]
 		local m = q[2] == s.meIdx
 		if m then mine = q end
-		L[i] = { ok = q[3] > 0, rank = q[4], name = look.name, me = m, look = look }
+		L[i] = { ok = q[3] > 0, rank = q[4], name = look.name, me = m, look = look, item = info.runners[q[2]] and info.combos[q[2]].combo.noun.ko }
 	end
 	-- 이제부터는 내 화면 혼자서 뒷이야기를 이어 간다
 	for _, r in race.runners do
@@ -280,7 +284,7 @@ local function events(s)
 				s.doneT = Game.t
 			end
 			board:say(if race.final then `{s:name(r)} 초인종!` else `{s:name(r)} {e.place}등`, L.hex, if r == me then "me" else nil)
-			if race.quota - e.place == 3 and race.quota > 4 and me and me.place == 0 then board:say("딱 세 자리 남았어요!", nil, "warn") end
+			if race.quota - e.place == 3 and race.quota > 4 and me and me.place == 0 then board:say("서둘러요! 자리가 거의 찼어요", nil, "warn") end
 		elseif e.t == "phase" and e.phase == "over" then
 			over(s)
 		elseif e.t == "steal" then
@@ -323,6 +327,17 @@ local function watch(s, dt)
 	end
 	local d = Game.dir or 0
 	Game.dir = nil
+	-- 직접 고르지 않는 동안에는 앞서 달리는 사람 쪽으로 화면이 옮겨 간다
+	s.shotT = (s.shotT or 0) + dt
+	if d ~= 0 then s.handT = 12 else s.handT = math.max(0, (s.handT or 0) - dt) end
+	local top = s:leader()
+	s.topT = if top == s.topI then (s.topT or 0) + dt else 0
+	s.topI = top
+	if s.spec and s.spec ~= top and s.handT == 0 and s.shotT > 5 and s.topT > 1 and race.runners[top].state == "run" then
+		s.spec = top
+		s.rig:set("race", { who = top })
+	end
+	if s.spec ~= s.shotI then s.shotI, s.shotT = s.spec, 0 end
 	if d ~= 0 then
 		local L = {}
 		for _, r in race.runners do if r.place == 0 and not r.out then table.insert(L, r.idx) end end
@@ -358,13 +373,17 @@ local function hud(s, al, dt)
 	end
 	table.clear(NEAR)
 	local eye, H = rig.eye, UI.view.Y
+	if rig.mode == "ring" then
+		for i = 1, 6 do board:tag(i, nil) end
+		return board:arrow(nil)
+	end
 	local mx, my
 	for _, r in race.runners do
-		if r.out or r.state == "splash" then continue end
+		if r.out or r.state == "splash" or r.air > 0.9 then continue end
 		local h = s.poses[r.idx]:headAt(al)
 		local d = mag(h - eye)
 		local own = r == m and rig.who == r.idx and rig.mode == "race"
-		if (d > 22 or d < 6.2) and not own then continue end
+		if (d > 20 or d < 6.2 or (s.poses[r.idx].fade or 0) > 0.2) and not own then continue end
 		h += create(0, if r.parcel then Goods.tall(r.parcel.combo.noun.id) + 0.5 else 0.72, 0)
 		local x, y, on = Rig.project(h)
 		if not on then continue end
@@ -382,7 +401,7 @@ local function hud(s, al, dt)
 		if not clear then continue end
 		e.on = true
 		n += 1
-		board:tag(n, s.looks[e[2]].name, e[3], e[4], math.clamp((22 - e[1]) / 6, 0, 1))
+		board:tag(n, s.looks[e[2]].name, e[3], e[4], math.clamp((20 - e[1]) / 6, 0, 1), s.looks[e[2]].hex)
 	end
 	for i = n + 1, 6 do board:tag(i, nil) end
 	if mx and Game.scene ~= "over" and m.place == 0 then board:arrow(mx, my) else board:arrow(nil) end
@@ -462,6 +481,7 @@ end
 function Game.frame(dt)
 	dt = math.min(dt, 0.25)
 	local t = now()
+	if nxt and nxt.t0 and t >= nxt.t0 - Curtain.TIME then Curtain.close() end
 	if nxt and nxt.ready and t >= nxt.t0 then swap() end
 	board:update(dt)
 	local s = cur
@@ -510,7 +530,7 @@ function Game.frame(dt)
 		s.goods:tick(race, s.poses, DT)
 		s.crowd:tick(race, DT)
 		events(s)
-		if s.pend and Game.scene == "over" and Game.t > (if race.final then 1.1 else 1.5) then
+		if s.pend and Game.scene == "over" and Game.t > (if race.final then 2.7 else 1.5) then
 			local q = s.pend
 			s.pend = nil
 			result(s, q)

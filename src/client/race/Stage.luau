@@ -1035,6 +1035,7 @@ function Stage:_veil(m, cf, rig, dt, me)
 		local nt = d:Dot(a) / max(nl, 0.01)
 		local nr = sqrt(max(0, L * L - nt * nt))
 		k = min(k, 1 - 0.75 * (1 - max(ss(R * 0.8, R * 1.2, nr), ss(nl + 0.3, nl + 1.4, nt))))
+		k = min(k, 1 - 0.85 * (1 - max(ss(R + 1.2, R + 3.2, nr), ss(nl - 1.4, nl - 0.4, nt)))) -- 이미 지나온 것은 더 비친다
 	end
 	m.v = (m.v or 0) + (1 - k - (m.v or 0)) * min(1, dt * 9)
 	local t = if m.v < 0.02 then 0 else floor(m.v * 20 + 0.5) / 20 * 0.95

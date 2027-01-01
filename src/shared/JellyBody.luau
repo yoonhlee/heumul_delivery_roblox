@@ -12,15 +12,17 @@ local PARENT = { 0, 1, 2, 1, 4, 1, 6 }
 J.SHOULDER = create(0.31, 0.93, 0.02)
 J.ARM, J.NODES, J.RING, J.SEGS = 0.72, 9, 10, 18
 local ell, cone, smin = Sdf.ell, Sdf.cone, Sdf.smin
-local function body(p)
+local function trunk(p)
 	local q = create(abs(p.x), p.y, p.z)
 	local d = ell(p, create(0, 0.64, 0), create(0.335, 0.33, 0.30))
 	d = smin(d, ell(p, create(0, 0.93, 0), create(0.29, 0.27, 0.265)), 0.16)
 	d = smin(d, ell(p, create(0, 1.26, 0.02), create(0.325, 0.30, 0.305)), 0.17)
 	d = smin(d, cone(q, create(0.15, 0.42, 0), create(0.158, 0.13, 0.01), 0.135, 0.105), 0.13)
-	d = smin(d, ell(q, create(0.165, 0.085, 0.05), create(0.125, 0.085, 0.165)), 0.07)
-	return smin(d, ell(q, create(0.29, 0.93, 0.02), create(0.10, 0.11, 0.10)), 0.1)
+	return smin(d, ell(q, create(0.165, 0.085, 0.05), create(0.125, 0.085, 0.165)), 0.07)
 end
+-- 경주하는 몸은 팔을 번쩍 들고 있어서 어깨 혹 없이 매끈하다
+J.trunk = trunk
+local function body(p) return smin(trunk(p), ell(create(abs(p.x), p.y, p.z), create(0.29, 0.93, 0.02), create(0.10, 0.11, 0.10)), 0.1) end
 J.sdf = body
 local function seg(p, a, b)
 	local d = b - a

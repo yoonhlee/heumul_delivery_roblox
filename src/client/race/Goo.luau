@@ -17,7 +17,7 @@ local function unit(v, d)
 	return if l > 1e-6 then v / l else d or UP
 end
 local REST = Body.REST
-local sdf = Body.sdf
+local sdf = Body.trunk
 local function rgb(c) return create(c.R, c.G, c.B) end
 local function hex(h) return Color3.fromHex(h) end
 local function sst(a, b, x)
@@ -739,7 +739,7 @@ function Goo:shade(loc, eye, lazy)
 		local w = if i == 1 then w1 else w2
 		local on = w > 1e-6
 		local p = if on then (if i == 1 then p1 else p2) / w + Hv * (if self.q == 1 then 0.06 else 0.085) else zero
-		local hw, hh, R = if i == 1 then 0.34 else 0.19, if i == 1 then 0.235 else 0.13, if i == 1 then 1.28 else 1.3
+		local hw, hh, R = if i == 1 then 0.36 else 0.19, if i == 1 then 0.245 else 0.13, if i == 1 then 1.28 else 1.3
 		local soft = base + (inn - base) * 0.5
 		for v = -2, 2 do
 			for u = -2, 2 do
@@ -748,12 +748,12 @@ function Goo:shade(loc, eye, lazy)
 				if on then
 					local a, b = u / 2, v / 2
 					local l = max(abs(a), abs(b))
-					if l > 0 then local f = l / sqrt(a * a + b * b) f = 0.45 + 0.55 * f a *= f b *= f end
+					if l > 0 then local f = l / sqrt(a * a + b * b) f = 0.08 + 0.92 * f a *= f b *= f end
 					local X, Y = a * hw, b * hh
 					local d = (X * X + Y * Y) / (2 * R)
 					vp[j] = p + x * X + y * Y - Hv * d
 					vn[j] = unit(x * X + y * Y + Hv * R)
-					local t = if l > 0.9 then 0.15 elseif l > 0.4 then 0.82 else 0.96
+					local t = if l > 0.9 then 0.06 elseif l > 0.4 then 0.66 else 0.93
 					local c = soft + (one - soft) * t
 					GC[at] = Color3.new(c.x, c.y, c.z)
 				else

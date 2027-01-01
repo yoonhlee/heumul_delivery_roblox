@@ -29,6 +29,7 @@ local function balls(k, model)
 		q.hand[j], q.foot[j], q.eye[j] = ball(0.95, k.hex), ball(1.1, k.hex), ball(0.42, "#1a1420")
 		for n = 1, 6 do q.arm[j][n] = ball(0.72, k.hex) end
 	end
+	q.fade = function(t) if q.ft ~= t then q.ft = t for _, p in q.all do p.LocalTransparencyModifier = t end end end
 	q.hide = function() if not q.hid then q.hid = true for _, p in q.all do W.move(p, FAR) end end end
 	return q
 end
@@ -112,17 +113,26 @@ function Crowd:render(race, poses, al, dt, rig)
 			if q.goo then q.goo:hide() else q.balls.hide() end
 			continue
 		end
-		if q.balls then drawBalls(q.balls, P, al) continue end
+		local o = P.prev.p[1] + (P.cur.p[1] - P.prev.p[1]) * al
+		-- 카메라에 바짝 붙었거나 내 앞을 가리는 몸은 비쳐 보이게. 머리에 인 물건도 함께 (Goods)
+		local fade = 0
+		if not (rig and rig.show) then
+			if i == self.me then
+				fade = clamp((1.5 - mag(o + create(0, 0.3, 0) - eye)) / 0.6, 0, 0.8)
+			elseif rig and rig.fade and i ~= rig.who then
+				fade = max(rig:fade(o + create(0, 0.3, 0)), if r.parcel then max(rig:fade(o + create(0, 1.55, 0)), rig:below(o + create(0, 0.3, 0))) else 0)
+			end
+		end
+		P.fd = (P.fd or fade) + (fade - (P.fd or fade)) * min(1, dt * 14)
+		fade = if P.fd < 0.03 then 0 elseif P.fd > 0.97 then 1 else math.floor(P.fd * 20 + 0.5) / 20
+		P.fade = fade
+		if q.balls then q.balls.fade(fade) drawBalls(q.balls, P, al) continue end
 		local g = q.goo
 		g.hid = false
 		self.age[i] += 1
-		local o = P.prev.p[1] + (P.cur.p[1] - P.prev.p[1]) * al
 		local d = o + create(0, 0.3, 0) - eye
 		local l = mag(d)
 		local seen = l < 2.5 or dot(d, look) > l * 0.45
-		-- 카메라에 바짝 붙은 몸은 비쳐 보이게
-		local fade = if i == self.me then clamp((1.5 - l) / 0.6, 0, 0.8) else clamp((2.7 - l) / 1.3, 0, 0.86)
-		if rig and rig.show then fade = 0 end
 		if g.fade ~= fade then g.fade = fade g.part.LocalTransparencyModifier = fade end
 		if i == self.me and seen then
 			g:deform(P, al, eye)

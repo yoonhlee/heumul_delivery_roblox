@@ -302,7 +302,7 @@ function Match:step()
 			local b = Wire.snap(race, self.tag)
 			for p in self.who do Fast:FireClient(p, b) end
 		end
-		if race.phase == "over" and race.phaseT > (if race.final then 1.2 else 1.6) then self:result() end
+		if race.phase == "over" and race.phaseT > (if race.final then 2.8 else 1.6) then self:result() end
 	elseif self.state == "result" and now() > self.nextAt then
 		-- 남은 사람이 있거나 구경하는 사람이 있으면 다음 판
 		self:round(3)

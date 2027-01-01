@@ -347,7 +347,7 @@ function Pose:tick(r, dt, o)
 		if hard then
 			n = cg.x * sd + cg.y * 0.05
 			a.c = h - (cg.y + cg.z * 0.25) * 0.24 + out * 0.10
-			a.b = sh + out * 0.30 + create(0, 0.06, 0)
+			a.b = sh + out * 0.16 + create(0, 0.25, 0) -- 어깨가 불룩 튀어나오지 않게 비스듬히 올라간다
 		else
 			a.b = sh + out * (0.17 + 0.10 * clamp(1 - L / 0.7, 0, 1)) - create(0, 0.03, 0)
 			local e = hV - vel

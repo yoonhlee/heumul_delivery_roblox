@@ -54,6 +54,28 @@ function Rig:_over(race, r, h, road, s, k)
 	end
 	return self.ov
 end
+-- 카메라에 바짝 붙었거나, 카메라와 내 선수 사이에 낀 것은 비친다. 0 또렷 · 1 안 보임
+function Rig:fade(c)
+	local eye = self.eye
+	if not eye then return 0 end
+	local d = c - eye
+	local l = mag(d)
+	local f = clamp((3.3 - l) / 1.3, 0, 1)
+	if self.see and self.hush > 0 then
+		local a = self.see - eye
+		local nl = mag(a)
+		local nt = vector.dot(d, a) / max(nl, 0.01)
+		f = max(f, self.hush * (1 - max(sst(0.85, 1.5, math.sqrt(max(0, l * l - nt * nt))), sst(nl - 1.8, nl - 1.0, nt))))
+	end
+	return f
+end
+-- 몸이 화면 아래로 벗어난 사람: 물건만 덩그러니 남지 않게 함께 지운다
+function Rig:below(c)
+	local cf = self.cf
+	if not cf then return 0 end
+	local v = cf:PointToObjectSpace(W.pos(c))
+	return if v.Z > -0.5 then 1 else sst(0.98, 1.22, -v.Y / -v.Z / math.tan(math.rad(self.fov / 2)))
+end
 local function up3(s, v) return s.o + V.qRot(s.qv, s.qw, v) end
 function Rig:update(dt, race, poses, al)
 	local C, view = self.C, camera.ViewportSize
@@ -64,6 +86,7 @@ function Rig:update(dt, race, poses, al)
 	local snap = self.snap
 	local function ease(a, b, k) return if snap then b else a + (b - a) * (1 - exp(-dt * k)) end
 	local r, pose = race.runners[self.who], poses[self.who]
+	self.see = nil
 	if self.mode == "race" then
 		local h = pose:chestAt(al)
 		local road = C:at(r.L.s).y
@@ -100,7 +123,7 @@ function Rig:update(dt, race, poses, al)
 		end
 		self.rush = if snap then 0 else ease(self.rush, clamp((hyp(r.pv.x, r.pv.z) - 7.2) / 5.5, 0, 1), 3)
 		F = (if tall then 66 else 55) + self.rush * 11
-		self.focus = h
+		self.focus, self.see, self.hush = h, h, 0.84
 		if not snap and self.t < 1.1 then sm = 1 - sst(0, 1.1, self.t) end
 	elseif self.mode == "fly" then -- 코스 훑기: 도착 문 앞에서 출발점까지 뒤로 물러나며 날아온다. 언덕 마을이 늘 뒤에 걸린다
 		local u = clamp(self.t / (self.dur or 7.2), 0, 1)
@@ -111,7 +134,12 @@ function Rig:update(dt, race, poses, al)
 		local ya = self.yaw + (0.62 - 0.34 * e) * (self.side or 1)
 		self.fp = if snap then a else self.fp + (a - self.fp) * (1 - exp(-dt * 5))
 		local D = 15 + 3 * sin(u * math.pi)
-		P = create(self.fp.x - sin(ya) * D, self.fp.y + 6.5 + 3.5 * sin(u * math.pi), self.fp.z - cos(ya) * D)
+		-- 아치가 선 다리는 그 위로 넘는다
+		local lift, at = 0, top * (1 - e) - D * 0.9
+		for _, g in C.segs do
+			if g.frames then lift = max(lift, sst(g.s0 - 14, g.s0 - 2, at) * (1 - sst(g.s0 + g.L, g.s0 + g.L + 12, at))) end
+		end
+		P = create(self.fp.x - sin(ya) * D, self.fp.y + 6.5 + 3.5 * sin(u * math.pi) + 4.6 * lift, self.fp.z - cos(ya) * D)
 		A = self.fp + create(sin(self.yaw) * 3, 1.6, cos(self.yaw) * 3)
 		F = if tall then 70 else 52
 		self.focus = A
@@ -120,7 +148,8 @@ function Rig:update(dt, race, poses, al)
 		local k = sst(0.15, 1.55, self.t)
 		local a, b = create(-7.5 + self.t * 0.8, 4.4, 22), create(q[1] + 0.35, 1.95, q[2] + 4.7 - self.t * 0.12)
 		local c, d = create(0, 1.5, 6), create(q[1], 1.55, q[2])
-		P, A = up3(C.start, a + (b - a) * k), up3(C.start, c + (d - c) * k)
+		P, A = up3(C.start, a + (b - a) * k + create(0, 1.9 * sin(k * math.pi), 0)), up3(C.start, c + (d - c) * k)
+		if r then self.see, self.hush = pose:chestAt(al) + create(0, 0.5, 0), sst(0.05, 0.5, k) end
 		F = if tall then 62 - 8 * k else 44 - 2 * k
 		self.focus = A
 	elseif self.mode == "goal" then -- 통과한 사람들
@@ -132,6 +161,14 @@ function Rig:update(dt, race, poses, al)
 			P, A = up3(g, create(-3.6 + sin(a) * 2.4 + (if tall then 2.6 else 0), 3.9, g.goal + 0.4)), up3(g, create(0.2, 1.15, g.goal + 10.6))
 		end
 		F = if tall then 66 else 48
+		self.focus = A
+	elseif self.mode == "ring" then -- 결승: 초인종을 누른 순간을 문 앞에서
+		local g = C.goal
+		local q = g.goalR
+		local e = sst(0, 2.2, self.t)
+		P, A = up3(g, create(-3.5 + 0.5 * e, q[2] + 2.3, q[3] - 5.1 + 0.5 * e)), up3(g, create(0.25, q[2] + 1.35, q[3]))
+		F = if tall then 62 else 46 - 4 * e
+		if r then self.see, self.hush = pose:chestAt(al) + create(0, 0.3, 0), 1 end
 		self.focus = A
 	elseif self.mode == "win" then
 		local h = pose:chestAt(al)

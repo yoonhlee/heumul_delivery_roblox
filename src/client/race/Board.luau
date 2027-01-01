@@ -225,13 +225,16 @@ function Board:progress(race)
 		d.Visible = r.place == 0 and not r.out
 	end
 end
-function Board:tag(i, name, x, y, k)
+function Board:tag(i, name, x, y, k, c)
 	local q = self.tags[i]
 	if not name then
 		if q.t.Visible then q.t.Visible = false end
 		return
 	end
-	if q.t.Text ~= name then q.t.Text = name end
+	if q.t.Text ~= name then
+		q.t.Text = name
+		if c then q.t.TextColor3 = hex(c):Lerp(WHITE, 0.62) end -- 누구 이름인지 몸 색으로 안다
+	end
 	q.t.Visible = true
 	q.t.Position = off(math.floor(x + 0.5), math.floor(y + 0.5))
 	local a = 1 - math.floor(k * 10 + 0.5) / 10
@@ -343,8 +346,8 @@ function Board:shout(t, kind, sec, small)
 	self.shoutN += 1
 	local id = self.shoutN
 	for _, c in self.big:GetChildren() do if c:IsA("TextLabel") then c:Destroy() end end
-	local l = UI.disp(t, if small then 94 elseif kind == "go" then 168 else 152, { AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), TextColor3 = if kind then hex(SHOUT[kind]) else WHITE, out = if small then 8 else 12, Parent = self.big })
-	self.big.Position = UDim2.fromScale(0.5, if small then 0.3 else 0.4)
+	local l = UI.disp(t, if small == "top" then 112 elseif small then 94 elseif kind == "go" then 168 else 152, { AnchorPoint = V2(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), TextColor3 = if kind then hex(SHOUT[kind]) else WHITE, out = if small then 8 else 12, Parent = self.big })
+	self.big.Position = UDim2.fromScale(0.5, if small == "top" then 0.14 elseif small then 0.3 else 0.4)
 	local sc = new("UIScale", { Scale = 1.9, Parent = l })
 	UI.tween(sc, 0.3, { Scale = 1 }, "Back")
 	self:after(sec or 0.9, function()
@@ -357,6 +360,8 @@ end
 -- 결과판
 function Board:result(o)
 	self:resultOff()
+	self.shoutN += 1
+	for _, c in self.big:GetChildren() do if c:IsA("TextLabel") then c:Destroy() end end
 	local s = new("Frame", { Name = "Result", Size = UDim2.fromScale(1, 1), BackgroundColor3 = hex("#1c2842"), BackgroundTransparency = 1, Parent = self.top })
 	UI.tween(s, 0.25, { BackgroundTransparency = 0.52 })
 	self.res = s
@@ -365,7 +370,7 @@ function Board:result(o)
 	UI.disp(o.title, 58, { TextColor3 = WHITE, out = 7, LayoutOrder = 1, Parent = m })
 	local cw, per = 124, if UI.tall then 4 elseif #o.list > 12 then 7 else 6
 	local G = new("Frame", { AutomaticSize = Enum.AutomaticSize.Y, Size = off(per * (cw + 9), 0), BackgroundTransparency = 1, LayoutOrder = 2, Parent = m })
-	new("UIGridLayout", { CellSize = off(cw, 116), CellPadding = off(9, 9), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, FillDirectionMaxCells = per, Parent = G })
+	new("UIGridLayout", { CellSize = off(cw, 131), CellPadding = off(9, 9), HorizontalAlignment = Enum.HorizontalAlignment.Center, SortOrder = Enum.SortOrder.LayoutOrder, FillDirectionMaxCells = per, Parent = G })
 	local cards = {}
 	for i, e in o.list do
 		local h = new("Frame", { BackgroundTransparency = 1, LayoutOrder = i, Parent = G })
@@ -374,7 +379,8 @@ function Board:result(o)
 		local f = Board.face(e.look, 66)
 		f.AnchorPoint, f.Position, f.ZIndex, f.Parent = V2(0.5, 0), U2(0.5, 4, 0, 8), 2, c
 		UI.disp(tostring(e.rank), 22, { Position = off(9, 6), TextColor3 = if e.ok then GREEN else hex("#a08c7c"), ZIndex = 3, Parent = c })
-		UI.text(e.name, 16, { AnchorPoint = V2(0.5, 1), Position = U2(0.5, 0, 1, -7), Size = U2(1, -10, 0, 20), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = c })
+		UI.text(e.name, 16, { AnchorPoint = V2(0.5, 1), Position = U2(0.5, 0, 1, -24), Size = U2(1, -10, 0, 20), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, ZIndex = 3, Parent = c })
+		UI.text(e.item or "", 13, { AnchorPoint = V2(0.5, 1), Position = U2(0.5, 0, 1, -7), Size = U2(1, -10, 0, 16), AutomaticSize = Enum.AutomaticSize.None, TextTruncate = Enum.TextTruncate.AtEnd, TextColor3 = hex("#8a6f58"), ZIndex = 3, Parent = c })
 		local sc = new("UIScale", { Scale = 0, Parent = c })
 		UI.tween(sc, 0.3, { Scale = 1 }, "Back", "Out", i * 0.03)
 		cards[i] = { c = c, f = f, ok = e.ok }

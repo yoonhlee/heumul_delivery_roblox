@@ -19,8 +19,11 @@ function Goods.tall(id) return Things.TALL[id] or 1.5 end
 
 -- ── 형용사의 겉모습 ── { 색 바꾸기, 비침, 재질 }
 local function finish(adj, k)
-	if adj == "heavy" then -- 무쇠
-		return function(c) local l = c.R * 0.3 + c.G * 0.55 + c.B * 0.15 return Color3.new(l * 0.46 + 0.13, l * 0.49 + 0.14, l * 0.54 + 0.16):Lerp(c, 0.30 - 0.14 * k) end, 0.14 + 0.08 * k, Enum.Material.Metal
+	if adj == "heavy" then -- 쇠로 부어 제 색을 칠한 것: 색은 깊어져도 무엇인지는 한눈에 보인다
+		return function(c)
+			local h, s, v = c:ToHSV()
+			return Color3.fromHSV(h, min(1, s * 1.04), v * (0.84 - 0.08 * k))
+		end, 0.08 + 0.05 * k, Enum.Material.Metal
 	elseif adj == "fragile" then -- 얇은 백자
 		return function(c) return c:Lerp(Color3.fromHex("#fdfaf3"), 0.28 + 0.22 * k) end, 0.16 + 0.08 * k
 	elseif adj == "slippery" then -- 기름칠
@@ -167,6 +170,7 @@ local function draw(q, o, x, y, z, u, s, fade)
 		c = if f.k then (f.c - f.at) * K0 else f.c or create(0, q.h.y, 0)
 		o -= (x * c.x + y * c.y + z * c.z) * s
 	end
+	if u == 0 then o -= y * (0.05 * s) end -- 말랑한 머리에 살짝 파묻힌다
 	local wob = q.wob or 0
 	local sx, sy = s * (1 + wob), s * (1 - wob * 1.6)
 	local cf = CFrame.fromMatrix(W.pos(o), Vector3.new(x.x, x.y, x.z), Vector3.new(y.x, y.y, y.z), Vector3.new(z.x, z.y, z.z))
@@ -229,24 +233,42 @@ function Goods:render(race, poses, al, dt, rig)
 			end
 			if a == "floaty" then c += y * (0.03 + 0.02 * sin(self.t * 2.2 + i)) end
 			local l = mag(c + y * 0.3 - eye)
-			draw(q, c, x, y, z, 0, s, if rig and rig.show then 0 else clamp((2.7 - l) / 1.3, 0, 0.86))
+			draw(q, c, x, y, z, 0, s, if rig and rig.show then 0 elseif rig and r.idx ~= rig.who then poses[r.idx].fade or 0 else clamp((2.7 - l) / 1.3, 0, 0.86))
 		elseif p.state == "loose" then
 			local v, w = V.qSlerp(p.pqv or p.qv, p.pqw or p.qw, p.qv, p.qw, al)
 			local x, y, z = V.qAxes(v, w)
-			draw(q, (p.pp or p.pos) + (p.pos - (p.pp or p.pos)) * al, x, y, z, 1, s, 0)
+			local o = (p.pp or p.pos) + (p.pos - (p.pp or p.pos)) * al
+			draw(q, o, x, y, z, 1, s, if rig and rig.fade and not rig.show then math.floor(rig:fade(o) * 20 + 0.5) / 20 else 0)
 		else
 			hide(q)
 		end
 	end
-	if self.show then
-		local c = self.show
+	local c = self.show
+	if c then -- 시상식: 끝까지 배달한 물건이 단상 곁에서 천천히 돈다
 		c.t += dt
+		local u = clamp((c.t - 1.5) / 0.45, 0, 1)
+		if u > 0 and #c.q.parts > 0 then
+			local a = self.t * 0.7
+			local s = 1.25 * (1 + 2.2 * (u - 1) ^ 3 + 1.2 * (u - 1) ^ 2)
+			draw(c.q, c.p, create(math.cos(a), 0, -sin(a)), create(0, 1, 0), create(sin(a), 0, math.cos(a)), 0, max(s, 0.05), 0)
+		end
 	end
 end
-function Goods:ceremony(combo) end
+-- 우승자의 물건을 작은 단 위에 올린다
+function Goods:ceremony(combo)
+	if not combo then return end
+	local g = self.race.course.goal
+	local st = g.stand
+	local p = g:toWorld(st[1] + 1.72, st[2], st[3] - 0.35)
+	for _, e in { { 1.24, 0.34, "#ffc21a", 0.17 }, { 1.08, 0.1, "#fff3da", 0.39 } } do
+		W.move(W.part(self.model, Vector3.new(e[2], e[1], e[1]) * 4, e[3], "SmoothPlastic", { shape = "Cylinder" }), CFrame.new(W.pos(p + create(0, e[4], 0))) * CFrame.Angles(0, 0, math.pi / 2))
+	end
+	self.show = { q = view(self, combo), t = 0, p = p + create(0, 0.44, 0) }
+end
 function Goods:destroy()
 	self.live = false
 	for i, q in self.v do kill(q) self.v[i] = nil end
+	if self.show then kill(self.show.q) self.show = nil end
 end
 -- 대회장을 떠날 때: 구워 둔 것을 비운다
 function Goods.clear()

@@ -305,6 +305,9 @@ function Audio.cue(k, a)
 		shot("fanfare", { g = 0.8, d = 0.2 })
 		shot("r_cheer", { g = 0.8, d = 0.35 })
 		shot("r_cheer", { g = 0.5, d = 2.3, r = 0.93 })
+	elseif k == "shut" then
+		shot("r_door", { g = 0.55 })
+		shot("stamp2", { g = 0.5, d = 0.26 })
 	elseif k == "join" then shot("pop", { g = 0.5, r = R(1, 1.3) })
 	elseif k == "found" then shot("r_pass", { g = 0.7 }) end
 end

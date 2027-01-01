@@ -22,8 +22,8 @@ T.FIT = {
 }
 -- 인 손의 자리 { 높이, 반폭 }
 T.HOLD = {
-	giraffe = { 0.115, 0.40 }, cake = { 0.44, 0.10 }, sloth = { 0.34, 0.30 }, fridge = { 0.33, 0.34 }, fish = { 0.185, 0.20 }, glass = { 0.185, 0.48 }, duck = { 0.22, 0.33 }, cactus = { 0.17, 0.25 }, piano = { 0.26, 0.47 }, snowman = { 0.26, 0.36 },
-	octopus = { 0.13, 0.44 }, rocket = { 0.34, 0.24 }, guitar = { 0.26, 0.34 }, tv = { 0.34, 0.45 }, melon = { 0.36, 0.40 }, teapot = { 0.24, 0.36 }, bear = { 0.28, 0.30 }, jar = { 0.38, 0.41 }, icecream = { 0.30, 0.22 }, robot = { 0.36, 0.31 },
+	giraffe = { 0.36, 0.17 }, cake = { 0.44, 0.10 }, sloth = { 0.34, 0.30 }, fridge = { 0.33, 0.34 }, fish = { 0.185, 0.20 }, glass = { 0.47, 0.25 }, duck = { 0.22, 0.33 }, cactus = { 0.17, 0.25 }, piano = { 0.26, 0.47 }, snowman = { 0.26, 0.36 },
+	octopus = { 0.13, 0.44 }, rocket = { 0.34, 0.24 }, guitar = { 0.22, 0.27 }, tv = { 0.34, 0.45 }, melon = { 0.36, 0.40 }, teapot = { 0.24, 0.36 }, bear = { 0.28, 0.30 }, jar = { 0.38, 0.41 }, icecream = { 0.30, 0.22 }, robot = { 0.36, 0.31 },
 }
 -- 이름표가 뜰 높이
 T.TALL = { giraffe = 2.1, cake = 1.5, sloth = 1.45, fridge = 1.55, fish = 1.1, glass = 1.5, duck = 1.4, cactus = 1.6, piano = 1.5, snowman = 1.65, octopus = 1.35, rocket = 1.75, guitar = 1.85, tv = 1.6, melon = 1.35, teapot = 1.4, bear = 1.5, jar = 1.45, icecream = 1.75, robot = 1.6 }

@@ -126,7 +126,7 @@ function Hub.queue(q)
 	no.Visible = true
 	bar.Parent.Size, sub.TextSize = off(320, 14), 25
 	sub.Text = if q.full then "앞 대회가 끝나면 시작해요" else "선수를 모으는 중"
-	tip.Text = if q.bots then "다 안 모여도 시작해요. 빈자리는 컴퓨터 선수가 달려요" else `{Config.Match.MIN}명이 넘으면 시작해요`
+	tip.Text = if q.bots then "다 안 모여도 시작해요. 빈자리는 컴퓨터 선수가 달려요" else `{Config.Match.MIN}명 이상 모이면 시작해요`
 end
 function Hub.show(on)
 	Hub.on = on
