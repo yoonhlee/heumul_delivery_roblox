@@ -346,7 +346,7 @@ function Match:result()
 			local top = {}
 			for _, q in res do
 				local r = q.rank and q.rank <= 3 and race.runners[q.idx]
-				if r then top[q.rank] = { name = r.name, look = r.info.look, human = r.human, skin = if r.human then r.info.skin else nil, combo = Words.code(r.combo) } end
+				if r then top[q.rank] = { name = r.name, no = r.info.no, look = r.info.look, human = r.human, skin = if r.human then r.info.skin else nil, combo = Words.code(r.combo) } end
 			end
 			Contest.onKing({ top = top, name = w.name, skin = if w.human then w.info.skin else nil, look = w.info.look, human = w.human, combo = Words.code(w.combo), what = w.combo.name, uid = if p then p.UserId else nil })
 		end

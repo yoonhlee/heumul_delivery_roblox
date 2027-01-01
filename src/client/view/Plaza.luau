@@ -11,6 +11,7 @@ local Mesh, Sdf, JB, Skins, Wear, Words = require(Shared.Mesh), require(Shared.S
 local W, Fx, Birds = require(script.Parent.W), require(script.Parent.Fx), require(script.Parent.Birds)
 local UI = require(script.Parent.Parent.ui.UI)
 local Race = script.Parent.Parent.race
+local Statue = require(Race.Statue)
 local K, Deco, Goods, Crown = require(Race.Kit), require(Race.Deco), require(Race.Goods), require(Race.Crown)
 local create, sin, cos, pi, clamp, abs, max, min, exp, floor = vector.create, math.sin, math.cos, math.pi, math.clamp, math.abs, math.max, math.min, math.exp, math.floor
 local hex, rnd, ns, norm, cross = Color3.fromHex, math.random, Fx.ns, vector.normalize, vector.cross
@@ -249,7 +250,7 @@ local function jelly(par, skin, key, cf, s, o, mat)
 	W.part(m, Vector3.new(4.2, 2.9, 2.9) * s, skin.color, nil, { shape = "Cylinder", cf = cf * CFrame.new(0, 2.6 * s, 0) * UP })
 	W.part(m, Vector3.one * 2.9 * s, skin.color, nil, { shape = "Ball", cf = cf * CFrame.new(0, 4.6 * s, 0) })
 	for _, x in { -0.5, 0.5 } do W.part(m, Vector3.one * 0.4 * s, "#1c0f14", nil, { shape = "Ball", cf = cf * CFrame.new(x * s, 4.9 * s, 1.35 * s) }) end
-	return nil
+	return nil, m
 end
 local S1 = Skins.byId.strawberry
 local LIFT = { hands = { create(0.36, 1.56, 0.10), create(-0.36, 1.56, 0.10) }, bend = { create(0.20, -0.06, 0.02), create(-0.20, -0.06, 0.02) } }
@@ -313,7 +314,7 @@ local function podium(at: CFrame)
 		local mine = ver
 		for i, q in TIER do
 			local e = L[i]
-			if st[i] and st[i].p then st[i].p:Destroy() end
+			if st[i] then st[i].bye() end
 			if st[i] and st[i].good then for _, x in st[i].good.parts do x.p:Destroy() end st[i].good.dead = true end
 			st[i] = nil
 			plate[i][2].Text = if e then e.name else "누구일까요?"
@@ -323,9 +324,19 @@ local function podium(at: CFrame)
 			local skin = Skins.byId[e.skin or ""] or { color = w.hex, inner = c:Lerp(Color3.new(1, 1, 1), 0.55):ToHex() }
 			local s = 1.42
 			local cf = at * CFrame.new(q[1] * 4, q[3] * 4, q[2] * 4)
-			local p = jelly(g, skin, "시상" .. skin.color, cf, s, LIFT)
-			if mine ~= ver then if p then p:Destroy() end return end
-			st[i] = { p = p, cf = cf, s = s, sq = p and soft(p, cf, s), good = Goods.view({ model = g }, Words.decode(e.combo)) }
+			local combo = Words.decode(e.combo)
+			w.no = e.no or i
+			local ok, p, c, bye = pcall(Statue.new, w, combo.noun.id, i, g)
+			if ok then
+				p.CastShadow = true
+				p.Size *= s
+			else -- 메시를 쓸 수 없는 곳
+				local m
+				p, m = jelly(g, skin, "시상" .. skin.color, cf, s, LIFT)
+				c, bye = create(0, if p then 1.6 else 1.5, 0), function() (p or m):Destroy() end
+			end
+			if mine ~= ver then bye() return end
+			st[i] = { p = p, cf = cf, s = s, c = c, bye = bye, sq = p and soft(p, cf, s), good = Goods.view({ model = g }, combo) }
 			task.wait()
 		end
 	end
@@ -344,10 +355,10 @@ local function podium(at: CFrame)
 			if q.sq then q.sq(1 + b) end
 			if q.good then
 				local s = q.s * 0.92
-				Goods.draw(q.good, up(q.cf * CFrame.new(0, 1.60 * 4 * q.s * (1 + b), 0) * CFrame.Angles(0, 0, 0.05 * sin(t * 1.9 + i)), s))
+				Goods.draw(q.good, up(q.cf * CFrame.new(q.c.x * 4 * q.s, q.c.y * 4 * q.s * (1 + b), q.c.z * 4 * q.s) * CFrame.Angles(0, 0, 0.05 * sin(t * 1.9 + i)), s))
 			end
 			if i == 1 and q.good then
-				local top = q.cf * CFrame.new(0, (1.60 * (1 + b) + Goods.tall(q.good.id) * 0.56) * 4 * q.s + 3.2 + 0.35 * sin(t * 1.7), 0) * CFrame.Angles(0, t * 1.1, 0)
+				local top = q.cf * CFrame.new(0, (q.c.y * (1 + b) + Goods.tall(q.good.id) * 0.56) * 4 * q.s + 3.2 + 0.35 * sin(t * 1.7), 0) * CFrame.Angles(0, t * 1.1, 0)
 				for _, e in crown do W.move(e[1], top * e[2]) end
 			end
 		end

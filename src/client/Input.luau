@@ -1,14 +1,13 @@
 --!nonstrict
--- 조작: 키보드, 게임패드, 손가락. 배달하는 동안에만 듣는다.
+-- 조작: 키보드, 게임패드, 손가락. 달리는 동안에만 듣는다.
 local UIS = game:GetService("UserInputService")
 local Players = game:GetService("Players")
 local UI = require(script.Parent.ui.UI)
 local KC, new = Enum.KeyCode, UI.new
-local Input = { on = false, mode = "key", stick = Vector2.zero, jump = false, grab = false, giveup = false, padX = 0, padZ = 0, spinX = 0, spinY = 0, zoom = 0 }
+local Input = { on = false, mode = "key", stick = Vector2.zero, padX = 0, padZ = 0 }
 local down = {}
 local MOVE = { [KC.W] = { 0, -1 }, [KC.Up] = { 0, -1 }, [KC.S] = { 0, 1 }, [KC.Down] = { 0, 1 }, [KC.A] = { -1, 0 }, [KC.Left] = { -1, 0 }, [KC.D] = { 1, 0 }, [KC.Right] = { 1, 0 } }
 local GRAB = { KC.F, KC.E, KC.J, KC.ButtonX, KC.ButtonB, KC.ButtonR1, KC.ButtonL1, KC.ButtonR2, KC.ButtonL2 }
-local GIVE = { KC.R, KC.Backspace, KC.ButtonY }
 Input.touch = UIS.TouchEnabled and not UIS.KeyboardEnabled
 if Input.touch then Input.mode = "touch" end
 
@@ -35,35 +34,23 @@ UIS.InputBegan:Connect(function(i, used)
 		if Input.on and Input.pressed then Input.pressed(i.KeyCode) end
 	elseif i.UserInputType == Enum.UserInputType.MouseButton1 then
 		down.mouse = true
-	elseif i.UserInputType == Enum.UserInputType.MouseButton2 then
-		down.look = true
 	end
 end)
 UIS.InputEnded:Connect(function(i)
 	if i.KeyCode.Value ~= 0 then down[i.KeyCode] = nil
-	elseif i.UserInputType == Enum.UserInputType.MouseButton1 then down.mouse = nil
-	elseif i.UserInputType == Enum.UserInputType.MouseButton2 then down.look = nil end
+	elseif i.UserInputType == Enum.UserInputType.MouseButton1 then down.mouse = nil end
 end)
-UIS.InputChanged:Connect(function(i, used)
-	if i.UserInputType == Enum.UserInputType.MouseMovement and down.look then
-		Input.spinX -= i.Delta.X * 0.006
-		Input.spinY += i.Delta.Y * 0.004
-	elseif i.UserInputType == Enum.UserInputType.MouseWheel and not used then
-		Input.zoom -= i.Position.Z * 0.12
-	elseif i.KeyCode == KC.Thumbstick1 then
-		local v = i.Position
-		local on = v.X * v.X + v.Y * v.Y > 0.04
-		Input.padX, Input.padZ = if on then v.X else 0, if on then -v.Y else 0
-	elseif i.KeyCode == KC.Thumbstick2 then
-		local v = i.Position
-		Input.rx = if math.abs(v.X) > 0.18 then v.X else 0
-	end
+UIS.InputChanged:Connect(function(i)
+	if i.KeyCode ~= KC.Thumbstick1 then return end
+	local v = i.Position
+	local on = v.X * v.X + v.Y * v.Y > 0.04
+	Input.padX, Input.padZ = if on then v.X else 0, if on then -v.Y else 0
 end)
 UIS.WindowFocusReleased:Connect(function() table.clear(down) end)
 
 -- ── 손가락 ──
 local g, ring, knob, bj, bg
-local stickId, lookId, stickAt
+local stickId, stickAt
 local function pads()
 	g = UI.screen("Touch", 5)
 	g.Enabled = false
@@ -95,8 +82,8 @@ local function pads()
 		end)
 		return b
 	end
-	bg = btn("Grab", "잡기", 132, UDim2.new(1, -108, 1, -118), "tGrab")
-	bj = btn("Jump", "점프", 98, UDim2.new(1, -236, 1, -84), "tJump")
+	bj = btn("Jump", "점프", 136, UDim2.new(1, -108, 1, -112), "tJump")
+	bg = btn("Grab", "던지기", 100, UDim2.new(1, -242, 1, -88), "tGrab")
 end
 local function stickMove(p)
 	local r = 75 * UI.k
@@ -114,16 +101,11 @@ UIS.TouchStarted:Connect(function(i, used)
 		stickId, stickAt = i, p
 		ring.Position = UDim2.fromOffset(p.X, p.Y - g.AbsolutePosition.Y)
 		stickMove(p)
-	elseif not lookId then
-		lookId = i
 	end
 end)
 UIS.TouchMoved:Connect(function(i)
 	if i == stickId then
 		stickMove(Vector2.new(i.Position.X, i.Position.Y))
-	elseif i == lookId then
-		Input.spinX -= i.Delta.X * 0.009
-		Input.spinY += i.Delta.Y * 0.006
 	end
 end)
 UIS.TouchEnded:Connect(function(i)
@@ -132,15 +114,13 @@ UIS.TouchEnded:Connect(function(i)
 		Input.stick = Vector2.zero
 		knob.Position = UDim2.fromScale(0.5, 0.5)
 		ring.Position = UDim2.new(0, 130 * UI.k, 1, -130 * UI.k)
-	elseif i == lookId then
-		lookId = nil
 	end
 end)
 
 function Input.enable(on: boolean)
 	Input.on = on
-	Input.tGrab, Input.tJump, Input.stick, Input.spinX, Input.spinY = false, false, Vector2.zero, 0, 0
-	-- 기본 조작(걷기 막대, 점프 단추)은 배달하는 동안 감춘다
+	Input.tGrab, Input.tJump, Input.stick = false, false, Vector2.zero
+	-- 기본 조작(걷기 막대, 점프 단추)은 달리는 동안 감춘다
 	pcall(function()
 		local m = Players.LocalPlayer.PlayerScripts:FindFirstChild("PlayerModule")
 		if not m then return end
@@ -160,13 +140,13 @@ function Input.showTouch(on: boolean)
 		g.Enabled = on
 		if on then
 			ring.Position = UDim2.new(0, 130 * UI.k, 1, -130 * UI.k)
-			bg.Position, bj.Position = UDim2.new(1, -108 * UI.k, 1, -118 * UI.k), UDim2.new(1, -236 * UI.k, 1, -84 * UI.k)
+			bj.Position, bg.Position = UDim2.new(1, -108 * UI.k, 1, -112 * UI.k), UDim2.new(1, -242 * UI.k, 1, -88 * UI.k)
 		end
 	end
 end
 -- 화면 기준 방향과 단추
 function Input.read()
-	if not Input.on or UIS:GetFocusedTextBox() then return { x = 0, z = 0, jump = false, grab = false, giveup = false } end
+	if not Input.on or UIS:GetFocusedTextBox() then return { x = 0, z = 0, jump = false, grab = false } end
 	local x, z = Input.stick.X + Input.padX, Input.stick.Y + Input.padZ
 	for k, m in MOVE do
 		if down[k] then
@@ -176,10 +156,6 @@ function Input.read()
 	end
 	local l = math.sqrt(x * x + z * z)
 	if l > 1 then x, z = x / l, z / l end
-	return { x = x, z = z, jump = down[KC.Space] or down[KC.ButtonA] or Input.tJump or false, grab = any(GRAB) or down.mouse or Input.tGrab or false, giveup = any(GIVE) or Input.giveup }
-end
-function Input.names()
-	if Input.mode == "touch" then return { move = "왼쪽 막대", jump = "점프 단추", grab = "잡기 단추" } elseif Input.mode == "pad" then return { move = "왼쪽 스틱", jump = "A", grab = "X" } end
-	return { move = "W A S D", jump = "스페이스", grab = "F" }
+	return { x = x, z = z, jump = down[KC.Space] or down[KC.ButtonA] or Input.tJump or false, grab = any(GRAB) or down.mouse or Input.tGrab or false }
 end
 return Input

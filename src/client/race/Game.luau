@@ -430,7 +430,7 @@ local function hud(s, al, dt)
 	if s.bare > 0.9 and m.state == "run" and race.runT > 1 then
 		h = if touch then "빈손! 물건을 줍거나 *뺏기*" else `빈손! 물건을 줍거나, 앞사람 곁에서 {F} 뺏기`
 	elseif race.runT < 6 and S.dive < 2 then
-		h = `{J} 점프 · 공중에서 한 번 더 누르면 몸 날리기`
+		h = if touch then "*점프*를 공중에서 한 번 더 누르면 몸 날리기" else `{J} 점프 · 공중에서 한 번 더 누르면 몸 날리기`
 	elseif left < 13 and left > 2 and S.thr < 3 then
 		h = `{F} 결승선 너머로 물건을 던져도 통과!`
 	end

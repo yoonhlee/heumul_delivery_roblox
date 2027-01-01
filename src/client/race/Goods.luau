@@ -7,7 +7,7 @@ local Cl = script.Parent.Parent
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Words = require(Shared.race.Words)
 local V = require(Shared.Vec)
-local W = require(Cl.view.W)
+local W, UI = require(Cl.view.W), require(Cl.ui.UI)
 local K, Things = require(script.Parent.Kit), require(script.Parent.Things)
 local create, mag = vector.create, vector.magnitude
 local min, max, clamp, sin, cos, pi, abs, exp = math.min, math.max, math.clamp, math.sin, math.cos, math.pi, math.abs, math.exp
@@ -109,6 +109,28 @@ function Goods.new(race, model)
 	return self
 end
 
+-- 메시를 쓸 수 없는 곳: 물건 이름을 크게 적은 택배 상자
+local function parcel(model, q, combo)
+	local h, ko = combo.noun.size, combo.noun.ko
+	local size, at = Vector3.new(h.x, h.y, h.z) * 8, Vector3.new(0, h.y * 4, 0)
+	local hue = Color3.fromHSV(Words.index(Words.NOUNS, q.id) / 20, 0.72, 0.95)
+	local function add(s, c)
+		local p = W.part(model, s, c, "Cardboard")
+		table.insert(q.parts, { p = p, size = s, off = at })
+		return p
+	end
+	local box = add(size, Color3.fromHex("#c99a63"))
+	add(Vector3.new(size.X * 0.24, size.Y + 0.03, size.Z + 0.03), hue)
+	for _, f in { "Front", "Back", "Left", "Right" } do
+		local w = if f == "Left" or f == "Right" then size.Z else size.X
+		local g = Instance.new("SurfaceGui")
+		g.Face, g.SizingMode, g.PixelsPerStud, g.LightInfluence, g.MaxDistance = (Enum.NormalId :: any)[f], Enum.SurfaceGuiSizingMode.PixelsPerStud, 40, 1, 160
+		g.ZOffset, g.Parent = 0.1, box
+		local px = math.min(size.Y * 0.46, w * 0.78 / max(1, utf8.len(ko) or 1)) * 40
+		UI.new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0.94, 0, 0, px * 1.5), BackgroundColor3 = UI.CREAM, Parent = g }, { UI.round(px * 0.2) })
+		UI.disp(ko, px, { AutomaticSize = Enum.AutomaticSize.None, Size = UDim2.fromScale(1, 1), TextColor3 = UI.INK, TextXAlignment = Enum.TextXAlignment.Center, ZIndex = 2, Parent = g })
+	end
+end
 -- ── 물건 하나 ──
 local function view(self, combo)
 	local id = combo.noun.id
@@ -117,9 +139,7 @@ local function view(self, combo)
 		local L = bake(combo)
 		if q.dead then return end
 		if not L then
-			local h = combo.noun.size
-			local p = W.part(self.model, Vector3.new(h.x, h.y, h.z) * 8, Color3.fromHSV(Words.index(Words.NOUNS, id) / 20, 0.5, 1))
-			q.parts[1] = { p = p, size = p.Size, off = Vector3.new(0, h.y * 4, 0) }
+			parcel(self.model, q, combo)
 			return
 		end
 		for i, x in L do
