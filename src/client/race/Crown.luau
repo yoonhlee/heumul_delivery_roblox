@@ -61,7 +61,7 @@ end
 function Crown.make(model)
 	local ok, list = pcall(build)
 	local out = {}
-	if ok then
+	if ok and list then
 		for i, q in list do
 			local p = q[1]:Clone()
 			p.Parent = model

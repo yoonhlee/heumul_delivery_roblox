@@ -1,5 +1,5 @@
-// 흐물택배 광장: 바닷가 섬 위의 본사, 1인·2인 포탈 자리, 순위판, 젤리 가게, 부두와 등대.
-// 포탈과 가게의 흐물이는 각자 화면이 빚는다(client/view/Plaza). 여기에는 부딪히는 몸과 자리만 둔다.
+// 흐물택배 광장: 바닷가 섬 위의 본사, 대회장 문, 시상대, 물건 창고, 순위판, 젤리 가게, 부두와 등대.
+// 문과 가게의 흐물이, 만국기와 애드벌룬은 각자 화면이 빚는다(client/view/Plaza). 여기에는 부딪히는 몸과 자리만 둔다.
 import { Kit, T, rng, mix, mul } from './kit.mjs';
 import { house, pot, tank, windowUnit } from './common.mjs';
 const { PI, sin, cos, hypot, atan2, max, min, abs } = Math, M4 = () => new T.Matrix4();
@@ -36,7 +36,7 @@ export default function () {
   // 드나드는 길목의 기둥
   for (const [b, w] of open) for (const s of [-1, 1]) { const a = b + s * (w - 0.01), x = cos(a) * 19.6, z = sin(a) * 19.6; k.box(x, 0.55, z, 0.62, 1.1, 0.62, '#e6dcc6', 'Concrete'); k.box(x, 1.15, z, 0.78, 0.12, 0.78, '#f6efdd', 'Concrete'); k.ball(x, 1.5, z, 0.3, s > 0 ? '#ff5a4c' : '#3a9bff', 'SmoothPlastic', { refl: 0.08 }); }
 
-  hq(k, R); booths(k); shop(k); boards(k); street(k, R); pier(k, R); lighthouse(k, R);
+  hq(k, R); gates(k); shop(k); depot(k); poles(k); boards(k); street(k, R); pier(k, R); lighthouse(k, R);
   // ── 뒷동네 집들 ──
   k.grp = 'Houses'; k.path = [[0, 0], [0, -2]]; k.nearest = (p) => [p.x, p.z]; // 섬을 돌아다닐 수 있으니 뒷벽도 비우지 않는다
   const roofs = ['#d9603f', '#e0793f', '#c8503a', '#3f8f86', '#d9603f', '#4a7fb0'], walls = ['#fbf0da', '#ffe2c4', '#f6d3c4', '#dfeee6', '#fff6e0', '#e6ecf6'];
@@ -89,12 +89,29 @@ function hq(k, R) {
   k.node('Part', 'Statue', M4().setPosition(0, SY + SH / 2 + 0.6, F - 0.4), { Size: [0.2, 0.05, 0.2], Transparency: 1, CastShadow: false });
 }
 
-// 포탈 자리: 몸통에 부딪히는 투명한 벽과 발판
-export const GATE = { solo: [-9.2, -8.8, 0.56], duo: [[7.4, -11.6, -0.34], [13.0, -6.8, -0.86], [15.4, 0.2, -1.32]] };
-function booths(k) {
-  const wall = (x, y, z, w, h, d) => k.node('Part', 'Wall', M4().setPosition(x, y, z), { Size: [w, h, d], Transparency: 1, CanCollide: true, CastShadow: false });
-  k.grp = 'Solo'; const [x, z, ry] = GATE.solo; k.at(x, 0, z, ry, () => { for (const s of [-1, 1]) wall(s * 2.2, 1.6, -0.2, 1.7, 3.2, 2.2); wall(0, 4.0, -0.2, 6, 2.2, 2.2); wall(0, 1.6, -1.35, 6, 3.2, 0.3); k.node('Part', 'Gate', M4().setPosition(0, 0, 0), { Size: [0.2, 0.05, 0.2], Transparency: 1, CastShadow: false }, [], { t: ['SoloGate'] }); k.node('Part', 'SoloPortal', M4().setPosition(0, 1.3, 0.1), { Size: [2.3, 2.6, 1.5], Transparency: 1, CastShadow: false }, [], { t: ['SoloPortal'] }); });
-  GATE.duo.forEach(([x, z, ry], i) => { k.grp = 'Booth' + (i + 1); k.at(x, 0, z, ry, () => { for (const s of [-1, 1]) wall(s * 1.75, 1.7, -0.15, 1.3, 3.4, 1.1); wall(0, 1.7, -0.75, 4.6, 3.4, 0.3); k.node('Part', 'Gate', M4(), { Size: [0.2, 0.05, 0.2], Transparency: 1, CastShadow: false }); for (const s of [-1, 1]) { const c = s < 0 ? '#ff4b3e' : '#2b97ff'; k.cyl(s * 1.2, -0.02, 2.5, 1.02, 0.09, '#fffaf0', 'SmoothPlastic', { shadow: 0 }); k.node('Part', 'Pad' + (s < 0 ? 1 : 2), M4().setPosition(s * 1.2, 0.05, 2.5), { Size: [1.9, 0.12, 1.9], Color: c, Transparency: 1, CanCollide: true, CastShadow: false }); } }); });
+// 대회장 문과 시상대 자리: 부딪히는 투명한 벽. 모습은 화면이 빚는다
+export const GATE = [-9.2, -8.8, 0.56], PODIUM = [9.5, -8.9, -0.56];
+const node = (k, n, x, y, z, w, h, d, o = {}, t) => k.node('Part', n, M4().setPosition(x, y, z), { Size: [w, h, d], Transparency: 1, CastShadow: false, ...o }, [], t ? { t: [t] } : undefined);
+function gates(k) {
+  const wall = (x, y, z, w, h, d) => node(k, 'Wall', x, y, z, w, h, d, { CanCollide: true });
+  k.grp = 'Gate'; k.at(GATE[0], 0, GATE[1], GATE[2], () => { for (const s of [-1, 1]) wall(s * 2.2, 1.6, -0.2, 1.7, 3.2, 2.2); wall(0, 4.0, -0.2, 6, 2.2, 2.2); wall(0, 1.6, -1.35, 6, 3.2, 0.3); node(k, 'Spot', 0, 0, 0, 0.2, 0.05, 0.2, {}, 'ContestGate'); node(k, 'Zone', 0, 1.3, 0.1, 2.3, 2.6, 1.5, {}, 'GateZone'); });
+  k.grp = 'Podium'; k.at(PODIUM[0], 0, PODIUM[1], PODIUM[2], () => { wall(0, 0.75, -0.2, 2.3, 1.5, 2.3); wall(-2.55, 0.53, 0, 2.1, 1.06, 2.1); wall(2.55, 0.39, 0, 2.1, 0.78, 2.1); for (const s of [-1, 1]) wall(s * 4.5, 1.8, -1.55, 0.9, 3.6, 0.9); node(k, 'Spot', 0, 0, 0, 0.2, 0.05, 0.2, {}, 'Podium'); });
+}
+// 만국기를 거는 줄무늬 기둥. 줄은 화면이 건다
+export const POLES = [[17.4, -5.4], [17.6, 7.6], [10.2, 16.0], [3.5, 19.1]];
+function poles(k) {
+  k.grp = 'Poles'; for (const s of [-1, 1]) for (const [x, z] of POLES) { const X = s * x; k.cyl(X, 0, z, 0.26, 0.28, '#e6dcc6', 'Concrete'); for (let i = 0; i < 10; i++) k.cyl(X, 0.28 + i * 0.58, z, 0.085, 0.581, i % 2 ? '#fffaf0' : '#e8463a'); k.ball(X, 6.2, z, 0.19, GOLD, 'SmoothPlastic', { refl: 0.12 }); }
+}
+
+function depot(k) { // 물건 창고: 대회에서 나오는 스무 가지를 세 단에 늘어놓는다
+  k.grp = 'Depot'; k.at(15.6, 0, 0.6, -1.36, () => {
+    k.box(0, 0.09, -0.4, 7.6, 0.18, 3.4, '#e9d5b2', 'WoodPlanks');
+    for (let j = 0; j < 3; j++) { const h = 0.24 + j * 0.84, z = 0.62 - j * 0.80; k.box(0, 0.18 + h / 2, z, 7.1, h, 0.80, ['#bfe6dd', '#a9dccf', '#8fcfc0'][j]); k.box(0, 0.18 + h + 0.02, z, 7.16, 0.05, 0.84, '#fffaf0'); }
+    k.box(0, 2.05, -1.95, 7.6, 4.1, 0.2, '#2f9d8a'); for (let i = 0; i < 8; i++) k.box(-3.32 + i * 0.95, 2.6, -1.84, 0.46, 2.9, 0.03, '#3fb09c', 'SmoothPlastic', { shadow: 0 }); for (const s of [-1, 1]) { k.box(s * 3.7, 1.95, 1.0, 0.16, 3.9, 0.16, '#fffaf0'); k.box(s * 3.7, 2.05, -1.8, 0.24, 4.1, 0.4, '#fffaf0'); }
+    awning(k, 0, 4.26, -1.9, 7.9, 3.1, 0.55, '#1f9c86', 13); k.box(0, 5.0, -1.4, 5.0, 1.15, 0.24, '#1f9c86'); k.box(0, 5.0, -1.26, 4.8, 0.95, 0.06, '#fffaf0');
+    const w = 960, h = 190; k.node('Part', 'Name', M4().setPosition(0, 5.0, -1.2), { Size: [4.7, 0.93, 0.06], Color: '#fffaf0', CastShadow: false }, [gui(w, h, [tx('물건 창고', 0, -4, w, h, 132, '#12806c', { k: [stroke('#ffffff', 10)] }), tx('물건 창고', 0, -4, w, h, 132, '#12806c', { k: [stroke(INK, 5)] }), tx('물건 창고', 0, -4, w, h, 132, '#12806c')], { dist: 500 })]);
+    for (let i = 0; i < 20; i++) { const j = i < 7 ? 0 : i < 13 ? 1 : 2, a = i - [0, 7, 13][j], n = [7, 6, 7][j], X = (a - (n - 1) / 2) * 1.0, y = 0.18 + 0.24 + j * 0.84 + 0.045, z = 0.62 - j * 0.80; k.node('Part', 'Slot' + (i + 1), M4().setPosition(X, y, z), { Size: [0.6, 0.02, 0.4], Transparency: 1, CastShadow: false }, [], { t: ['ItemSlot'], a: { I: i + 1 } }); }
+  });
 }
 
 function shop(k) { // 젤리 가게: 세 단 진열대
@@ -114,7 +131,7 @@ function boards(k) {
     const cols = two ? 2 : 1, per = Math.ceil(rows / cols), rh = (HH - 104 - 18) / per, cw = (W - 24) / cols; for (let i = 0; i < rows; i++) { const c = Math.floor(i / per), r = i % per, medal = !two && i < 3 ? ['#ffc628', '#c9d2da', '#e09a5a'][i] : null; kids.push(fr(12 + c * cw, 112 + r * rh, cw, rh - 4, r % 2 ? '#fff6df' : '#f8e6bf', [round(10), ...(two ? [] : [fr(8, (rh - 4 - 34) / 2, 34, 34, medal || '#e5d3ab', [round(17), tx(String(i + 1), 0, 0, 34, 34, 22, medal ? INK : '#8a745c')])]), tx('—', two ? 16 : 54, 0, cw * (two ? 0.62 : 0.6), rh - 4, two ? 26 : 27, INK, { left: 1, w: 'Bold', p: { TextTruncate: { e: 'TextTruncate', v: 'AtEnd' } } }, 'Who'), tx('', cw * 0.5, 0, cw * 0.5 - 16, rh - 4, two ? 24 : 27, col, { right: 1 }, 'Val')], { BackgroundTransparency: 0 }, 'Row' + (i + 1))); }
     k.node('Part', 'Board', M4().setPosition(x, y, z + 0.2), { Size: [w, h, 0.06], Color: '#fffaf0', CastShadow: false }, [gui(W, HH, kids, { dist: 420 })], { t: ['Board'], a: { Kind: kind } });
   };
-  board('total', '누적 배달왕', '지금까지 배달한 물건', -5.4, 3.35, 3.5, 4.3, '#e8463a', 10); board('streak', '연속 배달왕', '안 깨뜨리고 이어 간 배달', 5.4, 3.35, 3.5, 4.3, '#2f86d8', 10); board('live', '지금 배달 중', null, 0, 4.72, 5.6, 1.5, '#2f9d6a', 4, true);
+  board('wins', '배달왕 순위', '대회에서 우승한 횟수', -5.4, 3.35, 3.5, 4.3, '#e8463a', 10); board('pass', '완주 순위', '무사히 통과한 경주', 5.4, 3.35, 3.5, 4.3, '#2f86d8', 10); board('live', '오늘의 배달왕', null, 0, 4.72, 5.6, 1.5, '#2f9d6a', 4, true);
 }
 
 function lamp(k, x, z, ry = 0) { k.cyl(x, 0, z, 0.2, 0.3, '#2f4a52', 'SmoothPlastic'); k.cyl(x, 0.3, z, 0.075, 2.7, '#3a5b64'); k.ball(x, 1.4, z, 0.12, '#3a5b64'); k.cyl(x, 2.95, z, 0.16, 0.08, '#2f4a52'); k.ball(x, 3.24, z, 0.27, '#fff3cf', 'Neon', { shadow: 0 }); k.cyl(x, 3.45, z, 0.2, 0.1, '#2f4a52'); k.ball(x, 3.58, z, 0.07, GOLD); void ry; }
@@ -124,10 +141,10 @@ function street(k, R) {
   const bench = (a) => k.at(cos(a) * 17.7, 0, sin(a) * 17.7, -a - PI / 2, () => { for (const s of [-1, 1]) { k.box(s * 0.72, 0.18, 0, 0.1, 0.36, 0.5, '#3a5b64'); k.tf([s * 0.72, 0.62, -0.27], [-0.16, 0, 0], () => k.box(0, 0, 0, 0.08, 0.56, 0.08, '#3a5b64')); } for (let i = 0; i < 3; i++) k.box(0, 0.4, -0.18 + i * 0.18, 1.8, 0.07, 0.15, '#c98a52', 'Wood'); for (let i = 0; i < 2; i++) k.tf([0, 0.6 + i * 0.2, -0.24 - i * 0.03], [-0.16, 0, 0], () => k.box(0, 0, 0, 1.8, 0.14, 0.06, '#c98a52', 'Wood')); k.node('Seat', 'Seat', M4().setPosition(0, 0.42, 0), { Size: [1.5, 0.1, 0.5], Transparency: 1, CanCollide: true, CastShadow: false }); });
   for (const a of [0.45, 0.95, PI - 0.95, PI - 0.45]) bench(a);
   // 갈림길 안내 기둥
-  k.at(-4.6, 0, 6.6, 0, () => { k.cyl(0, 0, 0, 0.32, 0.22, '#b7ad9c', 'Concrete'); k.cyl(0, 0.2, 0, 0.09, 3.3, '#8a5a34', 'Wood'); k.ball(0, 3.6, 0, 0.16, GOLD); const arm = (t, y, ry, c, dx) => k.at(0, y, 0, ry, () => { k.box(dx * 0.98, 0, 0.1, 1.9, 0.52, 0.1, c); k.tf([dx * 2.05, 0, 0.1], [0, 0, dx > 0 ? -PI / 4 : PI * 3 / 4], () => k.box(0, 0, 0, 0.36, 0.36, 0.098, c)); const w = 460, h = 126; k.node('Part', 'Arm', M4().setPosition(dx * 0.98, 0, 0.16), { Size: [1.86, 0.5, 0.03], Color: c, CastShadow: false }, [gui(w, h, [fr(0, 0, w, h, c), tx(t, 0, -3, w, h, 74, '#ffffff', { k: [stroke(mul(c, 0.42), 7)] })], { dist: 400 })]); }); arm('1인 배달', 3.0, 0.32, RED, -1); arm('2인 배달', 2.42, 0.1, BLUE, 1); arm('젤리 가게', 1.84, 0.5, '#ff5f7e', -1); });
-  // 처음 온 배달원을 위한 안내판
+  k.at(-4.6, 0, 6.6, 0, () => { k.cyl(0, 0, 0, 0.32, 0.22, '#b7ad9c', 'Concrete'); k.cyl(0, 0.2, 0, 0.09, 3.3, '#8a5a34', 'Wood'); k.ball(0, 3.6, 0, 0.16, GOLD); const arm = (t, y, ry, c, dx) => k.at(0, y, 0, ry, () => { k.box(dx * 0.98, 0, 0.1, 1.9, 0.52, 0.1, c); k.tf([dx * 2.05, 0, 0.1], [0, 0, dx > 0 ? -PI / 4 : PI * 3 / 4], () => k.box(0, 0, 0, 0.36, 0.36, 0.098, c)); const w = 460, h = 126; k.node('Part', 'Arm', M4().setPosition(dx * 0.98, 0, 0.16), { Size: [1.86, 0.5, 0.03], Color: c, CastShadow: false }, [gui(w, h, [fr(0, 0, w, h, c), tx(t, 0, -3, w, h, 74, '#ffffff', { k: [stroke(mul(c, 0.42), 7)] })], { dist: 400 })]); }); arm('대회장', 3.0, 0.32, RED, -1); arm('물건 창고', 2.42, -0.42, '#1f9c86', 1); arm('젤리 가게', 1.84, 0.5, '#ff5f7e', -1); });
+  // 처음 온 선수를 위한 안내판
   k.at(9.9, 0, 7.2, -1.08, () => { for (const s of [-1, 1]) { k.cyl(s * 2.3, 0, -0.05, 0.1, 3.1, '#8a5a34', 'Wood'); k.ball(s * 2.3, 3.16, -0.05, 0.14, GOLD); } k.box(0, 1.78, 0, 4.7, 2.2, 0.16, '#8a5a34', 'Wood'); k.tf([0, 3.05, 0.1], [0.5, 0, 0], () => k.box(0, 0, 0, 5.1, 0.1, 0.8, '#e2543f')); const w = 1040, h = 470, cell = (i, n, t, d, c) => { const x = 22 + i * 336; return fr(x, 98, 324, 350, '#fffdf6', [round(24), stroke('#e8d3a4', 4), fr(20, 18, 58, 58, c, [round(29), tx(String(n), 0, 0, 58, 58, 40, '#ffffff')]), tx(t, 90, 18, 224, 58, 38, INK, { left: 1 }), tx(d, 24, 92, 276, 240, 29, '#5a4438', { left: 1, w: 'Bold', p: { TextWrapped: true, TextYAlignment: { e: 'TextYAlignment', v: 'Top' }, LineHeight: 1.18 } })]); };
-    k.node('Part', 'HowTo', M4().setPosition(0, 1.78, 0.1), { Size: [4.5, 2.03, 0.04], Color: '#fff2d2', CastShadow: false }, [gui(w, h, [fr(0, 0, w, h, '#ffffff', [grad([[0, '#fff3cf'], [1, '#ffe2a2']])]), tx('배달하는 법', 0, 8, w, 84, 60, RED, { k: [stroke(INK, 5)] }), cell(0, 1, '뽑는다', '레버를 당기면 배달할 물건이 정해집니다. 뭐가 나올지는 아무도 모릅니다.', RED), cell(1, 2, '안는다', '두 팔로 꼭 안고 걷습니다. 혼자서도, 둘이서 맞들어도 됩니다.', '#f2a516'), cell(2, 3, '놓는다', '깨지기 전에 문 앞 노란 깔개에 살며시 내려놓으면 배달 끝!', BLUE)], { dist: 420 })]); });
+    k.node('Part', 'HowTo', M4().setPosition(0, 1.78, 0.1), { Size: [4.5, 2.03, 0.04], Color: '#fff2d2', CastShadow: false }, [gui(w, h, [fr(0, 0, w, h, '#ffffff', [grad([[0, '#fff3cf'], [1, '#ffe2a2']])]), tx('배달 대회 규칙', 0, 8, w, 84, 60, RED, { k: [stroke(INK, 5)] }), cell(0, 1, '받는다', '대회마다 물건 하나를 받아요. 스무 명이 저마다 다른 물건을 듭니다.', RED), cell(1, 2, '달린다', '머리에 이고 장애물을 넘어요. 떨어뜨리면 얼른 주워 다시 이고 가요.', '#f2a516'), cell(2, 3, '살아남는다', '경주는 세 번. 늦으면 탈락, 마지막까지 남은 한 명이 배달왕!', '#1f9c86')], { dist: 420 })]); });
   // 상자 더미: 오르내리며 놀 수 있다
   const stack = (x, z, ry, l) => k.at(x, 0, z, ry, () => l.forEach(([a, b, c, w, h, d, r]) => parcel(k, a, b, c, w, h, d, r || 0, mix('#d9a56b', '#b9824c', R())))); stack(12.4, -14.9, 0.2, [[0, 0, 0, 1.5, 1.2, 1.4], [1.7, 0, 0.2, 1.2, 0.9, 1.2, 0.2], [0.2, 1.2, 0, 1.1, 0.9, 1.1, 0.3], [2.6, 0, 1.0, 0.8, 0.55, 0.8, 0.5]]); stack(-13.6, -13.6, -0.3, [[0, 0, 0, 1.6, 1.3, 1.5], [-1.5, 0, 0.4, 1.1, 0.8, 1.2, -0.2], [0, 1.3, 0, 1.0, 0.8, 1.0, 0.4], [-0.6, 0, 1.4, 0.8, 0.5, 0.7, 0.3]]);
   for (const [x, z] of [[-6.6, -15.6], [6.6, -15.6]]) pot(k, x, 0, z, R, 2.0, 'herb');

@@ -2,7 +2,7 @@
 --!native
 -- 경주에서 튀는 것들: 먼지·별·물기둥·색종이·불꽃, 그리고 내 발밑의 노란 고리
 local Cl = script.Parent.Parent
-local W, Fx = require(Cl.view.W), require(Cl.view.Fx)
+local W, Fx, Audio = require(Cl.view.W), require(Cl.view.Fx), require(Cl.Audio)
 local create, mag, cos, sin, pi = vector.create, vector.magnitude, math.cos, math.sin, math.pi
 local hex, rnd, clamp = Color3.fromHex, math.random, math.clamp
 local Burst = {}
@@ -197,6 +197,7 @@ function Burst.frame(s, al, dt)
 			local st = g.stand or { 0, 0, g.L - 5 }
 			local b = g:toWorld((rnd() - 0.5) * 52, 0, 46 + rnd() * 26)
 			Burst.rocket(create(b.x, g.o.y + 6, b.z), 15 + rnd() * 12, 10 + rnd() * 5)
+			Audio.firework(rockets[#rockets].up)
 			if s.fn % 5 == 0 then for k = -1, 1, 2 do Fx.confetti(g:toWorld(k * 3.4, st[2] + 1.2, st[3] - 1), g.o.y + st[2]) end end
 			s.fn += 1
 		end

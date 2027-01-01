@@ -229,7 +229,8 @@ local function result(s, list)
 	-- 이제부터는 내 화면 혼자서 뒷이야기를 이어 간다
 	for _, r in race.runners do
 		r.snaps, r.cheer = nil, nil
-		if r.place > 0 then r.sim, r.state = true, "done" else r.out = true end
+		-- 결승에서는 진 선수들도 남아 곁에서 손뼉을 친다
+		if r.place > 0 then r.sim, r.state = true, "done" elseif race.final and not r.out then r.sim = true else r.out = true end
 	end
 	if race.final then
 		scene("crown")
@@ -247,7 +248,7 @@ local function result(s, list)
 		s.fw, s.fn = 0.2, 0
 		local won = w and w.idx == s.meIdx
 		board:crown({
-			name = if w then w.name else "아무도 없음", sub = if won then `{info.size}명을 제치고 끝까지 배달했어요` else "가장 먼저 초인종을 눌렀어요",
+			name = if w then w.name else "아무도 없음", sub = if won then `{info.size - 1}명을 제치고 끝까지 배달했어요` else "가장 먼저 초인종을 눌렀어요",
 			mine = if mine and not won then `나 · {mine[4]}등` else nil,
 			buttons = { { name = "again", text = "새 대회", main = true, key = kb("go") }, { name = "home", text = "로비로", key = kb("no") } },
 		})
@@ -398,7 +399,7 @@ local function hud(s, al, dt)
 			if d < bd then best, what, bd = p, t, d end
 		end
 		for _, g in race.course.segs do
-			for _, q in g.boxes or {} do see(g:toWorld(q[1], 1.9, q[2]), "새 물건", if g.i > m.L.i then 0.7 else 1) end
+			for _, q in g.boxes or {} do see(g:toWorld(q[3], 2.3, g.L / 2), "새 물건", if g.i > m.L.i then 0.7 else 1) end
 		end
 		for _, p in race.parcels do if p.state == "loose" and p.pos.y > 0.5 and mag(p.pos - m.pos) < 12 then see(p.pos + create(0, 0.8, 0), "줍기", 0.8) end end
 		if best then

@@ -1,18 +1,18 @@
 --!nonstrict
 --!native
 --!optimize 2
--- 흐물택배 광장: 한 장 한 장 깐 돌바닥과 포탈로 이어지는 색 돌길, 수평선의 섬들
+-- 흐물택배 광장: 한 장 한 장 깐 돌바닥과 대회장·시상대로 이어지는 색 돌길, 수평선의 섬들
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
 local Mesh, Noise, Config = require(Shared.Mesh), require(Shared.Noise), require(Shared.Config)
 local create, sin, cos, pi, clamp, sqrt, floor, max, min = vector.create, math.sin, math.cos, math.pi, math.clamp, math.sqrt, math.floor, math.max, math.min
 local vn, fbm = Noise.vn, Noise.fbm
 local M = {}
--- 시작 자리 → 포탈. 돌을 물들일 길
-local RED, BLUE = Color3.fromHex("#e4574a"), Color3.fromHex("#3f97e0")
+-- 시작 자리 → 대회장 문, 시상대
+local RED, GOLD = Color3.fromHex("#e4574a"), Color3.fromHex("#f0b53a")
 -- 휘어지는 색 띠: { 시작, 조절점, 끝 }
 local PATH = {
 	{ { -1.0, 11 }, { -1.6, 1.5 }, { -7.65, -6.4 }, kind = 1 },
-	{ { 1.0, 11 }, { 1.4, 1.0 }, { 6.55, -9.2 }, kind = 2 }, { { 1.0, 11 }, { 1.8, 2.4 }, { 11.05, -5.1 }, kind = 2 }, { { 1.0, 11 }, { 2.6, 4.2 }, { 12.9, 0.85 }, kind = 2 },
+	{ { 1.0, 11 }, { 1.6, 1.6 }, { 7.9, -6.4 }, kind = 2 },
 }
 local C = {}
 for i, h in { "#efe0c0", "#e6d3ae", "#f4e8cd", "#dcc7a0", "#eadab8" } do C[i] = Color3.fromHex(h) end
@@ -47,12 +47,11 @@ local function paving(G)
 			end
 		end
 	end
-	-- 가운데 문장: 빨강 반, 파랑 반의 해바라기 무늬
+	-- 가운데 문장: 빨강과 금빛의 해바라기 무늬
 	for i = 0, 11 do
 		local a0, a1 = i / 12 * 2 * pi + pi / 2, (i + 1) / 12 * 2 * pi + pi / 2
-		local red = i < 6
-		tile(0.0001, 0.9, a0, a1, if i % 2 == 0 then CREAM else (if red then RED else BLUE), 0)
-		tile(0.9, 2.1, a0, a1, if i % 2 == 0 then (if red then RED else BLUE) else CREAM, 0)
+		tile(0.0001, 0.9, a0, a1, if i % 2 == 0 then CREAM else GOLD, 0)
+		tile(0.9, 2.1, a0, a1, if i % 2 == 0 then RED else CREAM, 0)
 	end
 	local r = 2.1
 	local ring = 0
@@ -76,7 +75,7 @@ local function paving(G)
 	end
 	return G.place("Lobby", "돌바닥", b, Enum.Material.Concrete, { shadow = false })
 end
--- 바닥에 박아 넣은 색 띠. 1인은 빨강, 2인은 빨강과 파랑이 나란히
+-- 바닥에 박아 넣은 색 띠. 대회장은 빨강, 시상대는 금빛
 local function ribbons(G)
 	local b, R = Mesh.new(), Random.new(3)
 	local up = create(0, 1, 0)
@@ -90,7 +89,7 @@ local function ribbons(G)
 			D[i] = vector.normalize(create((q[2][1] - q[1][1]) * u + (q[3][1] - q[2][1]) * t, 0, (q[2][2] - q[1][2]) * u + (q[3][2] - q[2][2]) * t))
 		end
 		local y = 0.026 + n * 0.009
-		local lanes = if q.kind == 1 then { { -0.62, -0.52, CREAM }, { -0.5, 0.5, RED }, { 0.52, 0.62, CREAM } } else { { -0.80, -0.70, CREAM }, { -0.68, -0.012, RED }, { 0.012, 0.68, BLUE }, { 0.70, 0.80, CREAM } }
+		local lanes = { { -0.62, -0.52, CREAM }, { -0.5, 0.5, if q.kind == 1 then RED else GOLD }, { 0.52, 0.62, CREAM } }
 		-- 받침 (줄눈)
 		local base = lanes[#lanes][2] + 0.03
 		for i = 0, L - 1 do
@@ -124,7 +123,7 @@ function M.plain()
 		put(Vector3.new(0.1, r * 8, r * 8), CFrame.new(0, y - 0.05, 0) * CFrame.Angles(0, 0, pi / 2), c, true)
 	end
 	for i, r in { 19.4, 18.9, 15.2, 14.8, 11.4, 11.0, 7.6, 7.2, 4.2, 3.8 } do disc(r, if i % 2 == 1 then TERRA else C[i // 2 % 5 + 1]) end
-	for i, r in { 2.1, 1.75, 1.2, 0.8, 0.35 } do disc(r, ({ RED, CREAM, BLUE, CREAM, RED })[i]) end
+	for i, r in { 2.1, 1.75, 1.2, 0.8, 0.35 } do disc(r, ({ RED, CREAM, GOLD, CREAM, RED })[i]) end
 	for n, q in PATH do
 		local last
 		for i = 0, 14 do
@@ -134,10 +133,7 @@ function M.plain()
 			if last then
 				local l = (p - last).Magnitude
 				local cf = CFrame.lookAt((p + last) / 2, p)
-				if q.kind == 1 then put(Vector3.new(4.2, 0.1, l * 0.94), cf, RED) else
-					put(Vector3.new(2.7, 0.1, l * 0.94), cf * CFrame.new(-1.4, 0, 0), RED)
-					put(Vector3.new(2.7, 0.1, l * 0.94), cf * CFrame.new(1.4, 0, 0), BLUE)
-				end
+				put(Vector3.new(4.2, 0.1, l * 0.94), cf, if q.kind == 1 then RED else GOLD)
 			end
 			last = p
 		end

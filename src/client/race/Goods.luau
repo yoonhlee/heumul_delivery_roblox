@@ -72,6 +72,7 @@ local function bake(combo)
 			t.s[slot] = setmetatable({ p = b.p, n = b.n, c = C, t = b.t }, getmetatable(b))
 		end
 		local L = t:bake(id, Goods.pause)
+		if not L then error("메시 API 가 꺼져 있습니다", 0) end
 		for _, q in L do
 			local p = q[1]
 			if p.Material == Enum.Material.SmoothPlastic then

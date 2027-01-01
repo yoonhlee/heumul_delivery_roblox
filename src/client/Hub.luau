@@ -88,7 +88,7 @@ function Hub.frame(dt)
 	-- 대회장 문으로 걸어 들어가도 줄을 선다
 	local was = inside
 	inside = false
-	for _, z in CollectionService:GetTagged("SoloPortal") do
+	for _, z in CollectionService:GetTagged("GateZone") do
 		local q = z.CFrame:PointToObjectSpace(r.Position)
 		if math.abs(q.X) < z.Size.X / 2 and math.abs(q.Y) < z.Size.Y / 2 + 2 and math.abs(q.Z) < z.Size.Z / 2 + 1 then inside = true end
 	end

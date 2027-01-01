@@ -1,15 +1,17 @@
 --!nonstrict
 --!native
--- 광장의 살아 있는 것들: 입 벌린 1인 포탈, 둘이 맞든 2인 포탈, 옥상 동상, 젤리 가게, 물건 줄, 배, 갈매기, 따라다니는 꼬마 흐물이.
+-- 광장의 살아 있는 것들: 입 벌린 대회장 문, 시상대, 옥상 동상, 젤리 가게, 물건 창고, 만국기와 애드벌룬, 물건 줄, 배, 갈매기, 따라다니는 꼬마 흐물이.
 -- 서버는 자리와 부딪히는 몸만 두고, 모습과 움직임은 각자 화면이 만든다.
 local Players = game:GetService("Players")
 local CollectionService = game:GetService("CollectionService")
 local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Net = RS:WaitForChild("Net")
-local Mesh, Sdf, JB, Skins, Maps = require(Shared.Mesh), require(Shared.Sdf), require(Shared.JellyBody), require(Shared.Skins), require(Shared.Maps)
+local Mesh, Sdf, JB, Skins, Wear, Words = require(Shared.Mesh), require(Shared.Sdf), require(Shared.JellyBody), require(Shared.Skins), require(Shared.race.Wear), require(Shared.race.Words)
 local W, Fx, Life = require(script.Parent.W), require(script.Parent.Fx), require(script.Parent.Life)
 local UI = require(script.Parent.Parent.ui.UI)
+local Race = script.Parent.Parent.race
+local K, Deco, Goods, Crown = require(Race.Kit), require(Race.Deco), require(Race.Goods), require(Race.Crown)
 local create, sin, cos, pi, clamp, abs, max, min, exp, floor = vector.create, math.sin, math.cos, math.pi, math.clamp, math.abs, math.max, math.min, math.exp, math.floor
 local hex, rnd, ns, norm, cross = Color3.fromHex, math.random, Fx.ns, vector.normalize, vector.cross
 local me = Players.LocalPlayer
@@ -157,10 +159,10 @@ local function eyes(par, base, L, r)
 	end
 end
 
--- ── 1인 포탈: 입을 크게 벌린 흐물이 ──
-local function soloGate(at: CFrame)
+-- ── 대회장 문: 입을 크게 벌린 흐물이 ──
+local function contestGate(at: CFrame)
 	local g = Instance.new("Model")
-	g.Name, g.Parent = "SoloGate", root
+	g.Name, g.Parent = "ContestGate", root
 	local smin, smax, ell, cone, rbox = Sdf.smin, Sdf.smax, Sdf.ell, Sdf.cone, Sdf.rbox
 	local function mouth(p) -- 아치
 		local x, y = abs(p.x), p.y
@@ -226,8 +228,8 @@ local function soloGate(at: CFrame)
 	vortex(g, at * CFrame.new(0, 5.6, -3.3), 1.95, 0.5, 4, { "#ff6a3c", "#ffd36b", "#ff8f4a", "#fff0c0" }, "소용돌이1", 1.5)
 	local blink = eyes(g, CFrame.identity, { CFrame.new(-3.5, 15.4, 5.05) * CFrame.Angles(-0.32, -0.2, 0), CFrame.new(3.5, 15.4, 5.05) * CFrame.Angles(-0.32, 0.2, 0) }, 1.32)
 	local box = parcel(g, at * CFrame.new(0, 23.6, -1), 2.5, 1.25, 1.5)
-	local a, b, lp = label(g, at, 2.3, 1.08, UI.P1)
-	a.Text, b.Text = "1인 배달", "입속으로 쏙 들어가세요"
+	local a, b, lp = label(g, at, 2.3, 1.08, UI.RED)
+	a.Text, b.Text = "배달 대회", "입속으로 쏙 들어가면 매칭 시작"
 	table.insert(ticks, function(t)
 		local k = 1 + 0.012 * sin(t * 2.1)
 		if squish then squish(k) end
@@ -249,104 +251,185 @@ local function jelly(par, skin, key, cf, s, o, mat)
 	for _, x in { -0.5, 0.5 } do W.part(m, Vector3.one * 0.4 * s, "#1c0f14", nil, { shape = "Ball", cf = cf * CFrame.new(x * s, 4.9 * s, 1.35 * s) }) end
 	return nil
 end
-local S1, S2 = Skins.byId.strawberry, Skins.byId.soda
+local S1 = Skins.byId.strawberry
 local LIFT = { hands = { create(0.36, 1.56, 0.10), create(-0.36, 1.56, 0.10) }, bend = { create(0.20, -0.06, 0.02), create(-0.20, -0.06, 0.02) } }
+-- 큰 메시를 굽는 사이사이 쉬어 화면이 멎지 않게
+local function rest()
+	local t0 = os.clock()
+	return function() if os.clock() - t0 > 0.004 then task.wait() t0 = os.clock() end end
+end
+local function up(cf: CFrame, s) -- Goods.draw 에 넘길 자리: 미터와 세 축
+	local p, x, y, z = W.back(cf.Position), cf.XVector, cf.YVector, cf.ZVector
+	return p, create(x.X, x.Y, x.Z), create(y.X, y.Y, y.Z), create(z.X, z.Y, z.Z), 0, s
+end
 
--- ── 2인 포탈: 둘이 상자를 맞들고 선 문 ──
-local function duoGate(folder)
-	local at = folder:WaitForChild("Gate").CFrame
+-- ── 시상대: 지난 대회 1·2·3등이 제 물건을 들고 서 있다 ──
+local TIER = { { 0, -0.2, 1.5, 1.2, "#ffc628", "#fff3cf" }, { -2.55, 0, 1.06, 1.12, "#c9d4de", "#f6fafc" }, { 2.55, 0, 0.78, 1.12, "#e39a5c", "#ffe3c6" } }
+local AW, AH, AZ = 4.5, 7.5, -1.55 -- 공기 아치
+local function podium(at: CFrame)
 	local g = Instance.new("Model")
-	g.Name, g.Parent = "DuoGate", root
-	local n = tonumber(string.match(folder.Name, "%d+"))
-	local sq = {}
-	for i, k in { S1, S2 } do
-		local cf = at * CFrame.new((i * 2 - 3) * 7.5, 0, 0) * CFrame.Angles(0, (i * 2 - 3) * -0.12, 0)
-		local p = jelly(g, k, "들기" .. i, cf, 2.25, LIFT)
-		sq[i] = p and soft(p, cf, 2.25)
+	g.Name, g.Parent = "Podium", root
+	local k = K.new()
+	for _, q in TIER do
+		k:at(CFrame.new(q[1], q[3] / 2, q[2]), function() k:round(q[4], q[3], q[6], q[5], q[6], nil, 44, { dirt = 0 }) end)
 	end
-	-- 고리: 왼쪽은 딸기, 오른쪽은 소다
-	local ring = forge("고리", function()
-		local b = Mesh.new()
-		local A, S = 64, 12
-		local r, q = 1.28, 0.16
-		for i = 0, A do
-			local a = i / A * 2 * pi + pi / 2
-			local d = create(cos(a), sin(a), 0)
-			local c = hex("#ff4b3e"):Lerp(hex("#2b97ff"), sst(-0.10, 0.10, cos(a)))
-			for j = 0, S - 1 do
-				local e = j / S * 2 * pi
-				local nn = d * cos(e) + create(0, 0, sin(e))
-				b:v(d * r + nn * q, nn, c:Lerp(Color3.new(1, 1, 1), 0.22 * max(0, nn.y)))
-			end
+	k:pen("vinyl")
+	local P = {}
+	for i = 0, 12 do local a = pi * i / 12 P[i + 1] = create(-AW * cos(a) * (if i == 0 or i == 12 then 1 else 1.02), 0.3 + (if i == 0 or i == 12 then 0 else 1.5 + (AH - 1.8) * sin(a) ^ 0.8), AZ) end
+	k:hose(P, 0.42, "#e8392b", "#fff6e6", 1.15, 24)
+	for s = -1, 1, 2 do k:at(CFrame.new(s * AW, 0.26, AZ), function() k:lathe({ { 0.44, -0.26 }, { 0.72, -0.24 }, { 0.79, -0.06 }, { 0.70, 0.12 }, { 0.44, 0.2 } }, 28, "#ffc628") end) end
+	-- 꼭대기의 풍선 다발
+	local BC = { "#ffc928", "#f23a36", "#2fae62", "#2472dc", "#ff7cab" }
+	for e = -1, 1, 2 do
+		for i = 0, 7 do
+			local a = pi * (0.5 + e * (0.19 + i * 0.034))
+			local r = 0.30 + 0.07 * (i * 2 % 3)
+			k:at(CFrame.new(-AW * 1.02 * cos(a), 1.8 + (AH - 1.8) * sin(a) ^ 0.8 + 0.30 + 0.16 * (i % 2), AZ + 0.30 * (i % 2 * 2 - 1)), function() k:ball(r, 18, BC[(i * 2 + e) % 5 + 1]) end)
 		end
-		for i = 0, A - 1 do
-			for j = 0, S - 1 do
-				local p, j1 = i * S + j + 1, i * S + (j + 1) % S + 1
-				b:quad(p, p + S, j1 + S, j1)
-			end
-		end
-		return b
-	end)
-	local mid = at * CFrame.new(0, 5.9, 0.4)
-	if ring then put(ring, mid, 1, g, nil, { refl = 0.05 }) end
-	vortex(g, mid * CFrame.new(0, 0, -0.1), 1.27, 0.32, 2, { "#ff5a4c", "#ffe9c4", "#3a9bff", "#e4f3ff" }, "소용돌이2", 1.7)
-	local box = parcel(g, at, 3.5, 1.2, 1.35)
-	local a, b, lp = label(g, at, 3.2, 1.02, UI.RED)
-	a.Text = "2인 배달"
-	a.RichText = true
-	a.Text = '<font color="#ff4b3e">2인</font> <font color="#1f8ff0">배달</font>'
-	-- 발판
-	local pads = {}
-	for i = 1, 2 do
-		local x = (i * 2 - 3) * 1.2
-		local c = if i == 1 then UI.P1 else UI.P2
-		local cf = at * CFrame.new(x * 4, 0, 10)
-		local disc = W.part(g, Vector3.new(0.36, 7.4, 7.4), c, nil, { shape = "Cylinder", cf = cf * CFrame.new(0, 0.16, 0) * UP })
-		local halo = W.part(g, Vector3.new(0.10, 7.4, 7.4), c, "Neon", { shape = "Cylinder", t = 1, noshadow = true, cf = cf * CFrame.new(0, 0.4, 0) * UP })
-		for _, s in { -1, 1 } do -- 발자국
-			W.part(g, Vector3.new(0.08, 1.7, 1.15), "#fff6e4", nil, { shape = "Cylinder", noshadow = true, cf = cf * CFrame.new(s * 0.85, 0.34, 0) * CFrame.Angles(0, pi / 2, 0) * UP })
-			W.part(g, Vector3.new(0.08, 1.0, 0.9), "#fff6e4", nil, { shape = "Cylinder", noshadow = true, cf = cf * CFrame.new(s * 0.85, 0.34, -0.85) * CFrame.Angles(0, pi / 2, 0) * UP })
-		end
-		pads[i] = { disc = disc, halo = halo, c = c, cf = cf, k = 0 }
 	end
-	-- 셋 둘 하나
-	local bb = Instance.new("BillboardGui")
-	bb.Size, bb.StudsOffsetWorldSpace, bb.AlwaysOnTop, bb.Enabled, bb.LightInfluence, bb.MaxDistance = UDim2.fromScale(9, 9), Vector3.new(0, 0, 0), true, false, 0, 160
-	bb.Adornee = W.part(g, Vector3.one, "#ffffff", nil, { t = 1, noshadow = true, cf = at * CFrame.new(0, 7, 9) })
-	local num = Instance.new("TextLabel")
-	num.BackgroundTransparency, num.Size, num.FontFace, num.TextScaled, num.TextColor3, num.Text = 1, UDim2.fromScale(1, 1), UI.DISP, true, UI.GOLD, ""
-	local st = Instance.new("UIStroke")
-	st.Thickness, st.Color, st.Parent = 7, UI.INK, num
-	num.Parent, bb.Parent = bb, g
-	local popAt = -9
+	local R = k:bake("podium", rest())
+	if R then for _, q in R do q[1].CFrame, q[1].Parent = at * q[2], g end else
+		for _, q in TIER do W.part(g, Vector3.new(q[3], q[4] * 2, q[4] * 2) * 4, q[5], nil, { shape = "Cylinder", cf = at * CFrame.new(q[1] * 4, q[3] * 2, q[2] * 4) * UP }) end
+		for s = -1, 1, 2 do W.part(g, Vector3.new(AH * 4, 3.2, 3.2), "#e8392b", nil, { shape = "Cylinder", cf = at * CFrame.new(s * AW * 4, AH * 2, AZ * 4) * UP }) end
+		W.part(g, Vector3.new(AW * 8 + 3.2, 3.2, 3.2), "#e8392b", nil, { shape = "Cylinder", cf = at * CFrame.new(0, AH * 4, AZ * 4) })
+	end
+	local function card(cf, w, h, bg, n)
+		local p = W.part(g, Vector3.new(w * 4, h * 4, 0.1), bg, nil, { noshadow = true, cf = cf })
+		local sg = Instance.new("SurfaceGui")
+		sg.Face, sg.SizingMode, sg.PixelsPerStud, sg.LightInfluence, sg.MaxDistance, sg.Parent = Enum.NormalId.Back, Enum.SurfaceGuiSizingMode.PixelsPerStud, 50, 0.6, 420, p
+		UI.list("Vertical", 0).Parent = sg
+		local L = {}
+		for i, q in n do L[i] = UI.disp(q[1], q[2], { LayoutOrder = i, TextColor3 = hex(q[3]), out = q[4], Parent = sg }) end
+		return L
+	end
+	card(at * CFrame.new(0, (AH - 0.02) * 4, (AZ + 0.5) * 4), 4.5, 0.98, "#c2281b", { { "지난 대회 시상대", 112, "#fff6e6", 6 } })
+	local plate = {}
+	for i, q in TIER do plate[i] = card(at * CFrame.new(q[1] * 4, q[3] * 2.0, (q[2] + q[4]) * 4 + 0.16), 1.74, 0.62, "#2b1a14", { { `{i}등`, 52, q[5] }, { "", 28, "#ffffff" } }) end
+	local crown = Crown.make(g)
+	local st = {}
+	local ver = 0
+	local function fill(L)
+		ver += 1
+		local mine = ver
+		for i, q in TIER do
+			local e = L[i]
+			if st[i] and st[i].p then st[i].p:Destroy() end
+			if st[i] and st[i].good then for _, x in st[i].good.parts do x.p:Destroy() end st[i].good.dead = true end
+			st[i] = nil
+			plate[i][2].Text = if e then e.name else "누구일까요?"
+			if not e then continue end
+			local w = Wear.of(e)
+			local c = hex(w.hex)
+			local skin = Skins.byId[e.skin or ""] or { color = w.hex, inner = c:Lerp(Color3.new(1, 1, 1), 0.55):ToHex() }
+			local s = 1.42
+			local cf = at * CFrame.new(q[1] * 4, q[3] * 4, q[2] * 4)
+			local p = jelly(g, skin, "시상" .. skin.color, cf, s, LIFT)
+			if mine ~= ver then if p then p:Destroy() end return end
+			st[i] = { p = p, cf = cf, s = s, sq = p and soft(p, cf, s), good = Goods.view({ model = g }, Words.decode(e.combo)) }
+			task.wait()
+		end
+	end
 	local function read()
-		local N, A, B, left = folder:GetAttribute("N") or 0, folder:GetAttribute("A") or "", folder:GetAttribute("B") or "", folder:GetAttribute("Left") or 0
-		pads[1].on, pads[2].on = A ~= "", B ~= ""
-		local m, d = Maps.byId[folder:GetAttribute("Map") or "hill"], Maps.DIFFS[folder:GetAttribute("Diff") or 2]
-		b.Text = if N == 0 then "발판에 한 명씩 올라서세요" elseif N == 1 then `{if A ~= "" then A else B}님이 짝꿍을 기다려요` else `{m.name} · {d.name} — 출발!`
-		if left > 0 and num.Text ~= tostring(left) then popAt = os.clock() end
-		num.Text, bb.Enabled = tostring(left), left > 0
+		local v = workspace:GetAttribute("King")
+		local ok, q = pcall(function() return game:GetService("HttpService"):JSONDecode(v) end)
+		if ok and q and q.top then fill(q.top) return end
+		-- 아직 대회가 없었으면 본보기 셋
+		fill({ { name = "첫 배달왕을 기다려요", human = true, skin = "strawberry", combo = Words.code(Words.make("slightly", "flopping", "duck") :: any) }, { name = "다음은 누구?", human = true, skin = "lemon", combo = Words.code(Words.make("slightly", "flopping", "teapot") :: any) }, { name = "혹시 나?", human = true, skin = "melon", combo = Words.code(Words.make("slightly", "flopping", "robot") :: any) } })
 	end
-	folder.AttributeChanged:Connect(read)
+	workspace:GetAttributeChangedSignal("King"):Connect(function() task.spawn(read) end)
 	read()
-	table.insert(ticks, function(t, dt)
-		local both = pads[1].on and pads[2].on
-		local bob = 0.02 * sin(t * (if both then 9 else 2.3) + n)
-		for i = 1, 2 do if sq[i] then sq[i](1 + bob * (if both then 1.6 else 0.7)) end end
-		local top = at * CFrame.new(0, 14.75 + bob * 14 + (if both then abs(sin(t * 9 + n)) * 0.4 else 0), 0.2) * CFrame.Angles(0, 0, 0.012 * sin(t * 1.3 + n))
-		box(top)
-		W.move(lp, top * CFrame.new(0, 0, 2.78))
-		for _, p in pads do
-			p.k += ((if p.on then 1 else 0) - p.k) * min(1, dt * 9)
-			local wave = (t * 0.7) % 1
-			W.move(p.disc, p.cf * CFrame.new(0, 0.16 - 0.1 * p.k, 0) * UP)
-			local r = if p.on then 7.4 + 2.6 * wave else 7.4 * (0.72 + 0.28 * wave)
-			p.halo.Size = Vector3.new(0.1, r, r)
-			p.halo.Transparency = if p.on then 0.25 + 0.75 * wave else 0.55 + 0.45 * wave
-			W.move(p.halo, p.cf * CFrame.new(0, if p.on then 0.08 else 0.36 - 0.1 * p.k, 0) * UP)
+	table.insert(ticks, function(t)
+		for i, q in st do
+			local b = 0.03 * sin(t * 3.1 + i * 2.1)
+			if q.sq then q.sq(1 + b) end
+			if q.good then
+				local s = q.s * 0.92
+				Goods.draw(q.good, up(q.cf * CFrame.new(0, 1.60 * 4 * q.s * (1 + b), 0) * CFrame.Angles(0, 0, 0.05 * sin(t * 1.9 + i)), s))
+			end
+			if i == 1 and q.good then
+				local top = q.cf * CFrame.new(0, (1.60 * (1 + b) + Goods.tall(q.good.id) * 0.56) * 4 * q.s + 3.2 + 0.35 * sin(t * 1.7), 0) * CFrame.Angles(0, t * 1.1, 0)
+				for _, e in crown do W.move(e[1], top * e[2]) end
+			end
 		end
-		bb.Size = UDim2.fromScale(9, 9):Lerp(UDim2.fromScale(13, 13), max(0, 1 - (os.clock() - popAt) * 4))
 	end)
+end
+
+-- ── 물건 창고: 대회에 나오는 스무 가지 ──
+local function depot()
+	local L = {}
+	for _, z in lobby.Depot:GetChildren() do
+		local i = z:GetAttribute("I")
+		if i then L[i] = { cf = z.CFrame, i = i, k = 0 } end
+	end
+	for i, q in L do
+		local n = Words.NOUNS[i]
+		local tag = W.part(root, Vector3.new(3.5, 0.72, 0.1), "#fffaf0", nil, { noshadow = true, cf = q.cf * CFrame.new(0, -0.54, 1.68) })
+		local g = Instance.new("SurfaceGui")
+		g.Face, g.SizingMode, g.PixelsPerStud, g.LightInfluence, g.MaxDistance, g.Parent = Enum.NormalId.Back, Enum.SurfaceGuiSizingMode.PixelsPerStud, 50, 0.6, 160, tag
+		UI.list("Horizontal", 0).Parent = g
+		UI.disp(n.ko, 27, { Parent = g })
+		q.view = Goods.view({ model = root }, Words.make("slightly", "flopping", n.id) :: any)
+		q.s = math.clamp(1.06 / Goods.tall(n.id), 0.6, 0.76)
+		q.face = if n.id == "fridge" then 0 elseif n.id == "fish" then pi * 0.68 else pi
+		task.wait()
+	end
+	table.insert(ticks, function(t, dt)
+		local r = me.Character and me.Character:FindFirstChild("HumanoidRootPart")
+		for _, q in L do
+			if not q.view then continue end
+			-- 다가가면 저 좀 봐 달라고 들썩인다
+			local near = if r and (r.Position - q.cf.Position).Magnitude < 9 then 1 else 0
+			q.k += (near - q.k) * min(1, dt * 6)
+			local w = t * 5.2 + q.i * 1.9
+			q.view.wob = 0.035 * q.k * sin(w * 2)
+			Goods.draw(q.view, up(q.cf * CFrame.new(0, abs(sin(w)) * 0.55 * q.k, 0) * CFrame.Angles(0, q.face + 0.22 * sin(t * 0.6 + q.i) + 0.3 * q.k * sin(w * 0.5), 0), q.s))
+		end
+	end)
+end
+
+-- ── 잔치: 만국기·애드벌룬·춤추는 풍선 인형 ──
+local function festival()
+	local pause = rest()
+	local P = {}
+	for _, z in lobby.Poles:GetChildren() do
+		if z.Color == hex("#ffc628") then table.insert(P, W.back(z.Position)) end
+	end
+	local F, B, D = {}, {}, {}
+	local function pole(s, i) -- 가장 가까운 기둥 꼭대기
+		local q, best, bd = ({ { 17.4, -5.4 }, { 17.6, 7.6 }, { 10.2, 16.0 }, { 3.5, 19.1 } })[i], nil, 9
+		for _, p in P do
+			local d = (p.x - q[1] * s) ^ 2 + (p.z - q[2]) ^ 2
+			if d < bd then best, bd = p, d end
+		end
+		return best or create(q[1] * s, 6.2, q[2])
+	end
+	table.insert(ticks, function(t)
+		Deco.wave(F, t)
+		for _, o in B do Deco.drift(o, t) end
+		for _, d in D do Deco.dance(d, t) end
+	end)
+	local n = 0
+	local function line(a, b)
+		n += 1
+		local f = Deco.flags(root, a, b, n * 3, pause)
+		if f then table.insert(F, f) end
+	end
+	for s = -1, 1, 2 do
+		line(create(s * 12.9, 6.9, -16.8), pole(s, 1))
+		line(pole(s, 1), pole(s, 2))
+		line(pole(s, 2), pole(s, 3))
+		line(pole(s, 3), pole(s, 4))
+		line(create(s * 1.9, 10.9, -17.0), pole(s, 1))
+		line(create(s * 1.9, 10.9, -17.0), pole(s, 2))
+	end
+	line(pole(-1, 4), pole(1, 4))
+	for i, q in { { -10.6, "배달대회", "#e8392b", "#fff6e6" }, { 10.6, "흐물배달", "#2472dc", "#fff6e6" } } do
+		table.insert(B, Deco.balloon(root, create(q[1], 6.6, -23.2), 2.2, q[2], q[3], q[4], i, pause))
+	end
+	for i, q in { { -11.9, -18.3, 0.3, "#ff7cab", "#ffc928" }, { 11.9, -18.3, -0.3, "#2fae62", "#ffc928" } } do
+		local d = Deco.dancer(root, CFrame.new(q[1] * 4, 26.4, q[2] * 4) * CFrame.Angles(0, pi + q[3], 0), q[4], q[5], i, pause)
+		if d then table.insert(D, d) end
+	end
 end
 
 -- ── 젤리 가게 ──
@@ -387,7 +470,7 @@ local function shop()
 			local r = Net.Ask:InvokeServer("skin", s.id)
 			if not r then return end
 			q.hop = os.clock()
-			if r.no then toast(`젤리가 {s.price - r.profile.coins}개 모자라요. 배달하고 오세요!`) else toast(`{s.name}맛으로 변신! {s.line}`) Fx.burst("spark", W.back((cf * CFrame.new(0, 3, 1)).Position), 14, hex(s.color)) end
+			if r.no then toast(`젤리가 {s.price - r.profile.coins}개 모자라요. 대회에 나가 모아 오세요!`) else toast(`{s.name}맛으로 변신! {s.line}`) Fx.burst("spark", W.back((cf * CFrame.new(0, 3, 1)).Position), 14, hex(s.color)) end
 			Plaza.setProfile(r.profile)
 		end)
 		slots[i] = q
@@ -632,18 +715,20 @@ function Plaza.start()
 	Plaza.on = true
 	W.O = Vector3.zero
 	task.spawn(function()
-		for _, z in CollectionService:GetTagged("SoloGate") do soloGate(z.CFrame) task.wait() end
-		for _, f in CollectionService:GetTagged("DuoBooth") do duoGate(f) task.wait() end
+		for _, z in CollectionService:GetTagged("ContestGate") do contestGate(z.CFrame) task.wait() end
 		shop()
 		local s = lobby:WaitForChild("HQ"):WaitForChild("Statue").CFrame
-		for i, k in { S1, S2 } do
-			local cf = s * CFrame.new((i * 2 - 3) * 5.2, 0, 0) * CFrame.Angles(0, (i * 2 - 3) * -0.2, 0)
-			local p = jelly(root, k, "들기" .. i, cf, 2.0, LIFT)
-			local sq = p and soft(p, cf, 2.0)
-			if sq then table.insert(ticks, function(t) sq(1 + 0.02 * sin(t * 2.4 + i)) end) end
-		end
-		local box = parcel(root, s, 3.2, 1.5, 1.6)
-		table.insert(ticks, function(t) box(s * CFrame.new(0, 15.6 + 0.24 * sin(t * 2.4 + 1.5), 0.2) * CFrame.Angles(0, 0, 0.02 * sin(t * 1.2))) end)
+		local p = jelly(root, S1, "들기", s, 2.5, LIFT)
+		local sq = p and soft(p, s, 2.5)
+		local box = parcel(root, s, 2.5, 1.5, 1.7)
+		table.insert(ticks, function(t)
+			local b = 0.02 * sin(t * 2.4)
+			if sq then sq(1 + b) end
+			box(s * CFrame.new(0, 1.58 * 4 * 2.5 * (1 + b) + 3.0, 0.9) * CFrame.Angles(0, 0, 0.02 * sin(t * 1.2)))
+		end)
+		for _, z in CollectionService:GetTagged("Podium") do podium(z.CFrame) end
+		festival()
+		depot()
 		bounces()
 		conveyor()
 		sway()

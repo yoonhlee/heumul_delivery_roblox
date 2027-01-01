@@ -5,11 +5,12 @@
 local Cl = script.Parent.Parent
 local W = require(Cl.view.W)
 local UI = require(Cl.ui.UI)
-local Blocks, K = require(script.Parent.Blocks), require(script.Parent.Kit)
+local Blocks, K, Deco = require(script.Parent.Blocks), require(script.Parent.Kit), require(script.Parent.Deco)
 local create, mag, norm, cross = vector.create, vector.magnitude, vector.normalize, vector.cross
 local sin, cos, pi, floor, max, min, abs, sqrt, exp, clamp = math.sin, math.cos, math.pi, math.floor, math.max, math.min, math.abs, math.sqrt, math.exp, math.clamp
 local A, V3, hex = CFrame.Angles, Vector3.new, Color3.fromHex
 local TAU = pi * 2
+local FAR = CFrame.new(0, -500, 0)
 local WHITE = "#f4f1e8"
 local PAL = {
 	{ deck = "#f3e8d2", stripe = "#ff9a3f", side = "#ff7434", side2 = "#ffb12e", rail = { "#2472dc", "#f4f0e6" }, acc = "#ffc928", hit = { "#f23a36", "#f7f1e6" }, post = "#2472dc", pad = { "#fff1cf", "#ffb52b" }, belt = { "#39414e", "#ffcf3d" }, disc = { "#ffd55a", "#ff8d3a" }, water = { "#28a9e6", "#54c4f2" } },
@@ -655,99 +656,6 @@ local function decor(k, s, P, S, put2)
 	end
 end
 
--- ── 풍선 인형 ── 바람이 아래에서 위로 훑고 지나간다
-local NS, H0, H1 = 9, 0.34, 4.34
-local function sway(h, t)
-	local k = h * h * 0.036 / (1 + h * 0.03)
-	local x, z = sin(t - h * 0.75) * k + sin(t * 1.7 - h * 1.5) * k * 0.55, cos(t * 0.8 - h * 0.6) * k * 0.75
-	return create(x, h * (1 - 0.05 * (0.5 + 0.5 * sin(t * 2 - h))) - (x * x + z * z) * 0.17 / max(h, 0.6), z)
-end
-local function dancerKit(a, b)
-	local L = {}
-	local HH, B0 = 4.7, 0.34
-	local function rad(h)
-		local d, q = HH - h, 0.36
-		return B0 * (1 - 0.1 * h / HH) * (if d < q then sqrt(max(0, 1 - ((q - d) / q) ^ 2)) else 1)
-	end
-	for i = 1, NS do
-		local k = K.new()
-		k:pen("vinyl")
-		local y0, y1 = H0 + (H1 - H0) * (i - 1) / NS, H0 + (H1 - H0) * i / NS
-		local m = (y0 + y1) / 2
-		local R = {}
-		local function row(h, r, c, mm) table.insert(R, { r, h - m, nil, nil, mm or 1, c }) end
-		local function col(h) return if h > 3.46 and h < 4.22 then K.C("#fff6e2") else K.C(a) end
-		-- 위아래로 조금 물려서 꺾여도 틈이 없다
-		row(y0 - 0.1, rad(y0) * 0.9, col(y0))
-		for q = 0, 6 do local h = y0 + (y1 - y0) * q / 6 row(h, rad(h), col(h)) end
-		if i == NS then for q = 1, 7 do local h = y1 + (HH - y1) * sin(q / 7 * pi / 2) row(h, max(0.002, rad(h)), K.C(a)) end else row(y1 + 0.1, rad(y1) * 0.9, col(y1)) end
-		k:turn(R, (function() local C = {} for q = 0, 20 do C[q + 1] = { q / 20 * TAU, K.C(a), 1 } end return C end)())
-		for _, h in { 3.46, 4.22 } do
-			if h > y0 and h <= y1 then
-				k:lathe({ { rad(h), h - m - 0.05 }, { rad(h) + 0.03, h - m - 0.03 }, { rad(h) + 0.03, h - m + 0.03 }, { rad(h), h - m + 0.05 } }, 20, b)
-			end
-		end
-		if y0 < 4.06 and y1 > 3.7 then -- 얼굴
-			local function on(x, h)
-				local r = rad(h) + 0.014
-				return create(sin(x / r) * r, h - m, -cos(x / r) * r), create(sin(x / r), 0, -cos(x / r))
-			end
-			local function blob(x, h, rx, ry, c)
-				if h < y0 or h >= y1 then return end
-				k:grid(14, 2, function(q, j) local t, u = q / 14 * TAU, j / 2 local p, n = on(x + cos(t) * rx * u, h + sin(t) * ry * u) return p, n, K.C(c) end)
-			end
-			for e = -1, 1, 2 do
-				blob(e * 0.115, 3.98, 0.056, 0.082, "#0b0810")
-				blob(e * 0.215, 3.83, 0.045, 0.032, "#ff9a8c")
-			end
-			if 3.75 >= y0 and 3.75 < y1 then k:grid(14, 1, function(q, j) local t = pi * (1.08 + 0.84 * q / 14) local r = 0.135 + (j - 0.5) * 0.042 * sin(pi * (0.12 + 0.76 * q / 14)) local p, n = on(cos(t) * r, 3.83 + sin(t) * r) return p, n, K.C("#0b0810") end) end
-		end
-		L[i] = k
-	end
-	local function tassel(k, o, d, l, w)
-		local q = norm(d)
-		local s = create(q.z, 0, -q.x)
-		s = if mag(s) < 0.05 then create(1, 0, 0) else norm(s)
-		local n = cross(s, q)
-		for sd = -1, 1, 2 do
-			k:grid(1, 6, function(u, v)
-				local g = v / 6 * l
-				return o + q * g + create(0, -0.34 * g * g, 0) + s * ((u - 0.5) * w * (1 - 0.35 * v / 6)) + n * (sd * 0.003), n * sd, K.C(b)
-			end)
-		end
-	end
-	for e = -1, 1, 2 do
-		local k = K.new()
-		k:pen("vinyl")
-		local pts = {}
-		for i = 0, 6 do local t = i / 6 pts[i + 1] = create(e * (0.1 + 1.26 * t), 0.02 + 0.3 * t + 0.62 * t * t, 0) end
-		local at, len = K.curve(pts, 4)
-		k:grid(14, 14, function(i, j)
-			local u = min(1, j / 11)
-			local c = if j > 11 then (j - 11) / 3 * pi / 2 else 0
-			local p, t = at(u * len)
-			local r0 = 0.155 * (1 - 0.22 * u)
-			local nn = create(-t.y, t.x, 0)
-			local d = nn * cos(i / 14 * TAU) + create(0, 0, sin(i / 14 * TAU))
-			return p + t * (sin(c) * r0 * 0.8) + d * (r0 * cos(c)), norm(d * cos(c) + t * sin(c) + d * 0.01), K.C(a)
-		end)
-		local p, t = at(len)
-		for q = 0, 5 do
-			local w = q / 6 * TAU + 0.3
-			local d = create(-t.y, t.x, 0) * cos(w) + create(0, 0, sin(w))
-			tassel(k, p + t * 0.05 + d * 0.05, t + d * 0.62, 0.46, 0.085)
-		end
-		table.insert(L, k)
-	end
-	local k = K.new()
-	k:pen("vinyl")
-	for q = 0, 8 do
-		local w, r = q / 9 * TAU + 0.2, if q % 2 == 1 then 0.75 else 0.42
-		tassel(k, create(cos(w) * 0.05, -0.015, sin(w) * 0.05), create(cos(w) * r, 1, sin(w) * r), if q % 2 == 1 then 0.52 else 0.62, 0.095)
-	end
-	table.insert(L, k)
-	return L
-end
 
 -- ── 짓기 ──
 local KEY = {
@@ -824,7 +732,7 @@ function Stage:_build()
 	probe:pen("vinyl")
 	probe:ball(0.1, 6, WHITE)
 	local one = probe:bake("probe")
-	if not one then return end -- 메시를 쓸 수 없는 곳
+	if not one then self:_gifts(false) return end -- 메시를 쓸 수 없는 곳
 	for _, q in one do q[1]:Destroy() end
 	for si = #C.segs, 1, -1 do -- 첫 비행이 결승점에서 시작하니 그쪽부터 짓는다
 		local s = C.segs[si]
@@ -874,13 +782,84 @@ function Stage:_build()
 			self:_signs(signs, self.model, base)
 			for _, g in gone do swap(g) end
 		end
-		for _, l in lines do self:_flagline(s, l) end
-		for _, d in anew.dancers do self:_dancer(d) end
+		for _, l in lines do
+			local f = Deco.flags(self.model, s:toWorld(l[1][1], l[1][2], l[1][3]), s:toWorld(l[2][1], l[2][2], l[2][3]), s.i, function() self:_pause() end)
+			if f then f.k = #self.flags * 1.3 table.insert(self.flags, f) end
+		end
+		for _, d in anew.dancers do
+			local o = Deco.dancer(self.model, W.cf(d.p, vector.zero, 1) * A(0, d.ry, 0), d.a, d.b, d.seed, function() self:_pause() end)
+			if o then table.insert(self.dancers, o) end
+		end
 		for _, f in anew.feet do self:_foot(f) end
 		self:_pause()
 	end
+	self:_gifts(true)
 	self:_loose()
 end
+-- ── 물음표 상자 ── 받침대 위에 떠서 돈다. 무엇이 나올지는 집어 봐야 안다
+local GIFT = 0.66
+local function giftKit()
+	local k = K.new()
+	k:pen("vinyl")
+	k:box(GIFT, GIFT, GIFT, 0.11, "#ffc21c", function(t) return 0.86 + 0.2 * t end)
+	local h = GIFT / 2
+	local Q = {}
+	for i = 0, 10 do -- 물음표의 갈고리
+		local a = pi * (1.06 - 1.36 * i / 10)
+		table.insert(Q, create(cos(a) * 0.112, 0.085 + sin(a) * 0.112, 0))
+	end
+	table.insert(Q, create(0.022, -0.045, 0))
+	table.insert(Q, create(0, -0.108, 0))
+	for i = 0, 3 do
+		k:at(A(0, i * pi / 2, 0) * CFrame.new(0, 0.02, h), function()
+			k:pen("vinyl")
+			k:hose(Q, 0.040, "#fffaf0", nil, nil, 10, { step = 0.045, dense = 6 })
+			for _, e in { Q[1], Q[#Q] } do k:at(CFrame.new(e.x, e.y, 0), function() k:ball(0.040, 10, "#fffaf0") end) end
+			k:at(CFrame.new(0, -0.205, 0), function() k:ball(0.050, 12, "#fffaf0") end)
+		end)
+		for g = -1, 1, 2 do -- 모서리를 감싼 주황 쇠
+			for e = -1, 1, 2 do k:at(A(0, i * pi / 2, 0) * CFrame.new(h - 0.055, g * (h - 0.055), e * (h - 0.055)), function() if e == 1 then k:ball(0.088, 10, "#ff8a1e") end end) end
+		end
+	end
+	return k
+end
+function Stage:_gifts(mesh)
+	self.gifts = {}
+	local L = if mesh then giftKit():bake("Gift", function() self:_pause() end) else nil
+	for _, s in self.C.segs do
+		for i, q in s.boxes or {} do
+			local g = { s = s, k = i, x = q[3], z = s.L / 2, t = 9, parts = {} }
+			if L then
+				for _, e in L do
+					local p = e[1]:Clone()
+					p.Parent = self.model
+					table.insert(g.parts, { p, p.Size, e[2].Position })
+				end
+			else
+				local p = W.part(self.model, V3(GIFT, GIFT, GIFT) * 4, "#ffc21c", "SmoothPlastic")
+				table.insert(g.parts, { p, p.Size, Vector3.zero })
+			end
+			table.insert(self.gifts, g)
+		end
+	end
+	if L then for _, e in L do e[1]:Destroy() end end
+end
+function Stage:_giftsAt(T, dt)
+	for i, g in self.gifts do
+		g.t += dt
+		-- 누가 집으면 사라졌다가 0.7초 뒤에 뿅 하고 다시 차오른다
+		local u = clamp((g.t - 0.7) / 0.35, 0, 1)
+		local sc = if g.t < 0.12 then 1 + g.t * 3 elseif u <= 0 then 0 else u * (1 + 0.9 * (1 - u) * sin(u * pi))
+		local p = g.s:toWorld(g.x, 1.56 + 0.08 * sin(T * 2.2 + g.x), g.z)
+		local cf = CFrame.new(W.pos(p)) * A(0.10 * sin(T * 1.7 + i), T * 1.15 + i, 0.10 * cos(T * 1.3 + i))
+		for _, e in g.parts do
+			if sc ~= g.sc then e[1].Size = e[2] * max(sc, 0.02) end
+			W.move(e[1], if sc > 0 then cf * CFrame.new(e[3] * sc) else FAR)
+		end
+		g.sc = sc
+	end
+end
+
 -- 물건이 흘러가는 면: 한 도막을 여러 장 늘어놓고 함께 민다
 function Stage:_flow(proto, n, M, L, base, v)
 	local parts = {}
@@ -955,57 +934,6 @@ function Stage:_flowWater(b)
 	end
 end
 -- 만국기 한 줄: 줄을 축으로 한꺼번에 흔들린다
-local FLAG = { "#f23a36", "#ffc928", "#2472dc", "#2fae62", "#ffffff", "#ff7cab", "#7d5cff" }
-function Stage:_flagline(s, l)
-	local a, b = s:toWorld(l[1][1], l[1][2], l[1][3]), s:toWorld(l[2][1], l[2][2], l[2][3])
-	local d = mag(b - a)
-	local x = (b - a) / d
-	local z = norm(cross(x, create(0, 1, 0)))
-	local y = cross(z, x)
-	local n = max(3, floor(d / 0.62 + 0.5))
-	local k = K.new()
-	k:pen("mat")
-	local function at(u) return create((u - 0.5) * d, -sin(u * pi) * d * 0.055, 0) end
-	k:grid(3, 16, function(i, j) local t = i / 3 * TAU return at(j / 16) + create(0, cos(t) * 0.014, sin(t) * 0.014), create(0, cos(t), sin(t)), K.C("#f4efe4") end)
-	for i = 0, n - 1 do
-		local p, q = at((i + 0.18) / n), at((i + 0.82) / n)
-		local m = (p + q) / 2
-		local c = K.C(FLAG[(i + s.i) % 7 + 1])
-		local sw = 0.1 * sin(i * 2.1)
-		for sd = -1, 1, 2 do
-			local nn = norm(create(0.25 * sin(i * 1.7), 0.1, sd))
-			local A1, A2, A3 = k:v(p, nn, c), k:v(q, nn, c), k:v(m + create(sw * 0.4, -0.46, sw), nn, K.shade(c, 0.92))
-			if sd > 0 then k.b:tri(A1, A3, A2) else k.b:tri(A1, A2, A3) end
-		end
-	end
-	local R = k:bake("flags", function() self:_pause() end)
-	if not R then return end
-	local m = (a + b) / 2
-	local base = CFrame.fromMatrix(W.pos(m), V3(x.x, x.y, x.z), V3(y.x, y.y, y.z), V3(z.x, z.y, z.z))
-	R[1][1].CFrame = base * R[1][2]
-	R[1][1].Parent = self.model
-	table.insert(self.flags, { p = R[1][1], cf = base, off = R[1][2], k = #self.flags * 1.3 })
-end
-function Stage:_dancer(d)
-	local key = "dancer" .. d.a
-	local q = self.made[key]
-	if not q then
-		q = { L = {}, signs = {} }
-		for i, k in dancerKit(d.a, d.b) do
-			local R = k:bake("dancer", function() self:_pause() end)
-			if not R then return end
-			q.L[i] = R[1]
-		end
-		self.made[key] = q
-	end
-	local o = { base = W.cf(d.p, vector.zero, 1) * A(0, d.ry, 0), seed = d.seed * 5, L = {} }
-	for i, e in q.L do
-		local p = e[1]:Clone()
-		p.Parent = self.model
-		o.L[i] = { p, e[2], p.Size }
-	end
-	table.insert(self.dancers, o)
-end
 -- 부표가 물에 닿는 자리의 거품 고리
 function Stage:_foot(f)
 	local q = self.made.foot
@@ -1057,6 +985,7 @@ function Stage:_loose()
 end
 
 function Stage:event(e, race)
+	if e.t == "dispense" and self.gifts then for _, g in self.gifts do if g.s.i == e.seg and g.k == e.k then g.t = 0 end end end
 	if e.t ~= "crash" or not self.loose then return end
 	local b = self.C.bodies[e.b]
 	local s = self.C.segs[b.seg]
@@ -1174,37 +1103,16 @@ function Stage:update(race, al, dt, rig, me)
 			W.move(p, f.base * CFrame.new(f.off.X, f.off.Y, ((a + b) / 2 - f.L / 2) * 4))
 		end
 	end
-	for _, q in self.flags do W.move(q.p, q.cf * A(0.22 * sin(T * 3.1 + q.k) + 0.1 * sin(T * 5.3 + q.k * 2), 0, 0) * q.off) end
+	Deco.wave(self.flags, T)
 	for _, q in self.foam do
 		local s = q.r * (1 + 0.035 * sin(T * 1.25 + q.k))
 		q.p.Size = q.size * V3(s, 1, s)
 		W.move(q.p, q.cf * CFrame.new(0.5, 0, 0))
 	end
 	for _, d in self.dancers do
-		if (d.base.Position - eye).Magnitude > 700 then continue end
-		local t = T * 3.4 + d.seed
-		local p0 = sway(H0, t)
-		local top
-		for i = 1, NS do
-			local h1 = H0 + (H1 - H0) * i / NS
-			local p1 = sway(h1, t)
-			local y = norm(p1 - p0)
-			local x = norm(cross(y, create(0, 0, 1)))
-			local z = cross(x, y)
-			local m = (p0 + p1) * 2
-			local cf = CFrame.fromMatrix(V3(m.x, m.y, m.z), V3(x.x, x.y, x.z), V3(y.x, y.y, y.z), V3(z.x, z.y, z.z))
-			W.move(d.L[i][1], d.base * cf * d.L[i][2])
-			if i == 7 then
-				for e = 1, 2 do
-					local g = if e == 1 then -1 else 1
-					W.move(d.L[NS + e][1], d.base * cf * CFrame.new(0, 0.1, 0) * A(0.25 * sin(T * 5.1 + d.seed + e * 2), 0.3 * sin(T * 3.7 + d.seed + e), g * (0.1 + 0.42 * sin(T * 7.4 + d.seed + g * 1.1))) * d.L[NS + e][2])
-				end
-			elseif i == NS then
-				W.move(d.L[NS + 3][1], d.base * cf * CFrame.new(0, (4.7 - (H1 - (H1 - H0) / NS / 2)) * 4 - 0.1, 0) * A(0.3 * sin(T * 8 + d.seed), 0, 0.3 * cos(T * 6.3 + d.seed)) * d.L[NS + 3][2])
-			end
-			p0 = p1
-		end
+		if (d.base.Position - eye).Magnitude < 700 then Deco.dance(d, T) end
 	end
+	if self.gifts then self:_giftsAt(T, dt) end
 	self:_boxes(race, T, dt)
 end
 -- 튀어나온 상자들: 화면에서만 구르는 가벼운 상자. 선수에게 채이고, 바닥 밖으로 나가면 바다에 빠진다
