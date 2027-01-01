@@ -519,7 +519,7 @@ function Game.frame(dt)
 	local al = math.clamp(T / DT - s.frameN, 0, 1)
 	if Game.scene == "race" then watch(s, dt) end
 	s.rig:update(dt, race, s.poses, al)
-	s.stage:update(race, al, dt, s.rig)
+	s.stage:update(race, al, dt, s.rig, Game.scene == "race" and s.rig.who and W.pos(race.runners[s.rig.who].pos) or nil)
 	s.crowd:render(race, s.poses, al, dt, s.rig)
 	s.goods:render(race, s.poses, al, dt, s.rig)
 	Burst.frame(s, al, dt)
