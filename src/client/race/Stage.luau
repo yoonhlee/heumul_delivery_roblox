@@ -25,6 +25,7 @@ local function sign(par, cf, w, h, text, bg, fg, o)
 	o = o or {}
 	local p = W.part(par, V3(w * 4, h * 4, 0.16), bg, "SmoothPlastic", { t = o.clear and 1 or 0, noshadow = o.clear })
 	p.CFrame = cf
+	if o.name then p.Name = o.name end
 	local g = Instance.new("SurfaceGui")
 	g.Face, g.SizingMode, g.PixelsPerStud, g.LightInfluence = Enum.NormalId.Front, Enum.SurfaceGuiSizingMode.PixelsPerStud, 36, if o.lit then 0 else 1
 	g.MaxDistance = 700
@@ -143,7 +144,7 @@ function D.step(k, L, P)
 	end)
 end
 function D.pad(k, L, P)
-	k:round(L.r, L.h, P.pad[1], P.side2, P.side, function(pr)
+	k:round(L.r, L.h, P.pad[1], P.pad[2], P.pad[2], function(pr) -- 바닥 위로 살짝 올라온 테두리는 한 빛깔이라야 끊긴 선으로 보이지 않는다
 		pr:disc(L.r - 0.75, P.pad[2], 0, 0, 64):disc(L.r - 1.25, P.pad[1], 0, 0, 64):disc(2.55, P.pad[2]):disc(2.33, P.pad[1])
 		for i = -1, 1 do pr:chevron(i * 0.95 + 0.72, 0.95, 0.5, P.pad[2]) end
 	end, 64)
@@ -491,7 +492,7 @@ function D.house(k, L, P, b, s, S) -- 마지막 고객의 집: 공기로 부풀�
 		k:pen("metal")
 		k:at(CFrame.new(-0.55, -0.05, 0.2), function() k:ball(0.09, 12, "#ffd76a") end)
 	end)
-	S(CFrame.new(0, h / 2 + 0.78, -l / 2 - 0.02), 2.6, 1.05, "띵동!", "#fff6e6", P.hit[1], { k = 0.86, clear = true })
+	S(CFrame.new(0, h / 2 + 0.78, -l / 2 - 0.02), 2.6, 1.05, "띵동!", "#fff6e6", P.hit[1], { k = 0.86, clear = true, name = "Ding" })
 end
 
 -- ── 구간마다 곁들이는 것 ── (경주 좌표에서 구간 원점을 뺀 자리)
@@ -1062,7 +1063,12 @@ function Stage:event(e, race)
 		end
 	end
 end
-function Stage:ceremony() self.podium = true end
+function Stage:ceremony()
+	self.podium = true
+	-- 시상식 제목 바로 뒤라 글자끼리 겹친다
+	local d = self.model:FindFirstChild("Ding", true)
+	if d then d.SurfaceGui.Enabled = false end
+end
 local function ss(a, e, x) local k = clamp((x - a) / (e - a), 0, 1) return k * k * (3 - 2 * k) end
 -- 덩치 큰 장애물이 카메라나 내 앞을 가리면 고르게 비친다
 function Stage:_veil(m, cf, rig, dt, me)

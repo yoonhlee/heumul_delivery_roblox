@@ -5,6 +5,17 @@
 
 로비에서 **매칭 시작** → 사람이 모이면 출발 → 20명 → 12명 → 6명 → 배달왕 한 명.
 
+![로비 광장](docs/lobby.jpg)
+
+| | |
+|---|---|
+| ![출발선](docs/grid.jpg) | ![상자벽 대소동](docs/wall.jpg) |
+| ![출렁출렁 항구](docs/sway.jpg) | ![띵동 언덕](docs/bell.jpg) |
+
+![배달왕 시상식](docs/crown.jpg)
+
+그림은 `tools` 의 미리보기로 찍었습니다. 로블록스 스튜디오에서 본 화면이 아니라서 빛과 물결, 글꼴이 조금 다를 수 있습니다.
+
 ## 바로 해 보기
 
 1. [`heumul_contest.rbxl`](heumul_contest.rbxl) 을 내려받아 로블록스 스튜디오로 엽니다.
