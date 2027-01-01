@@ -58,32 +58,31 @@ local function pads()
 	UI.border(ring, 4, UI.CREAM).Transparency = 0.35
 	UI.scaled(ring)
 	knob = new("Frame", { AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromScale(0.44, 0.44), Position = UDim2.fromScale(0.5, 0.5), BackgroundColor3 = UI.CREAM, BackgroundTransparency = 0.1, Parent = ring }, { UI.pill() })
-	local function btn(name, txt, size, pos, key)
-		local b = new("TextButton", { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(size, size), Position = pos, BackgroundColor3 = UI.INK, BackgroundTransparency = 0.45, Parent = g, Selectable = false }, { UI.pill() })
-		local s = UI.border(b, 4, UI.CREAM)
-		s.Transparency = 0.2
+	local function btn(name, txt, size, pos, key, face, ink, push)
+		local b = new("TextButton", { Name = name, AnchorPoint = Vector2.new(0.5, 0.5), Size = UDim2.fromOffset(size, size), Position = pos, BackgroundColor3 = face, BackgroundTransparency = 0.12, Parent = g, Selectable = false }, { UI.pill() })
+		UI.border(b, 5, UI.INK)
 		UI.scaled(b)
-		UI.disp(txt, size * 0.24, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), TextColor3 = UI.CREAM, Parent = b })
+		UI.disp(txt, size * 0.24, { AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), TextColor3 = ink, Parent = b })
 		local id
 		b.InputBegan:Connect(function(i)
 			if i.UserInputType ~= Enum.UserInputType.Touch or id then return end
 			id = i
 			Input[key] = true
-			b.BackgroundColor3, b.BackgroundTransparency = UI.RED, 0.15
+			b.BackgroundColor3, b.Size = push, UDim2.fromOffset(size * 0.93, size * 0.93)
 			local c
 			c = i:GetPropertyChangedSignal("UserInputState"):Connect(function()
 				if i.UserInputState == Enum.UserInputState.End or i.UserInputState == Enum.UserInputState.Cancel then
 					c:Disconnect()
 					id = nil
 					Input[key] = false
-					b.BackgroundColor3, b.BackgroundTransparency = UI.INK, 0.45
+					b.BackgroundColor3, b.Size = face, UDim2.fromOffset(size, size)
 				end
 			end)
 		end)
 		return b
 	end
-	bj = btn("Jump", "점프", 136, UDim2.new(1, -108, 1, -112), "tJump")
-	bg = btn("Grab", "던지기", 100, UDim2.new(1, -242, 1, -88), "tGrab")
+	bj = btn("Jump", "점프", 136, UDim2.new(1, -108, 1, -112), "tJump", UI.RED, UI.WHITE, Color3.fromHex("#b3271a"))
+	bg = btn("Grab", "던지기", 100, UDim2.new(1, -246, 1, -88), "tGrab", UI.CREAM, UI.INK, UI.GOLD)
 end
 local function stickMove(p)
 	local r = 75 * UI.k
