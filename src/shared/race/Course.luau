@@ -3,7 +3,7 @@
 --!optimize 2
 -- 코스 조립: 구간(Segs)을 차례로 이어 붙여 장애물 몸통과 길을 만든다.
 -- 장애물의 움직임은 거의 다 "시각 t의 자리"를 돌려주는 함수라서, 서버와 모든 화면이 시계만 맞으면 똑같은 것을 본다.
-local V = require("../sim/Vec")
+local V = require("../Vec")
 local Rng = require("./Rng")
 local Shapes = require("./Shapes")
 local create, mag = vector.create, vector.magnitude

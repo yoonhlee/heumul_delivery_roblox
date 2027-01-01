@@ -4,7 +4,7 @@
 -- 달리는 흐물이. 사람과 컴퓨터 선수가 똑같은 몸을 쓴다: 달리기, 점프, 몸 날리기, 던지기, 가로채기.
 -- 몸은 세워 둔 알약 하나이고, 다리는 용수철이라 작은 턱은 저절로 넘는다.
 -- sim = true 인 선수만 여기서 움직인다. 남의 선수는 통신으로 자리를 받아 온다(Link).
-local V = require("../sim/Vec")
+local V = require("../Vec")
 local S = require("./Shapes")
 local Item = require("./Item")
 local Rigid = require("./Rigid")

@@ -2,7 +2,7 @@
 --!native
 --!optimize 2
 -- 여기서 움직이지 않는 선수: 받은 자리들 사이를 이어서, 진짜로 뛰는 것과 똑같은 모양(pos·vel·grounded·state…)을 만들어 준다.
-local V = require("../sim/Vec")
+local V = require("../Vec")
 local create, mag = vector.create, vector.magnitude
 local clamp, hyp, wrapPi = V.clamp, V.hyp, V.wrapPi
 local min, max, exp = math.min, math.max, math.exp

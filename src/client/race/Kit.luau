@@ -171,7 +171,6 @@ function K:tub(P, R, seg, col, o)
 	self.b:merge(m, self.cf)
 end
 -- ── 통통한 튜브 (y축) ── 이음매마다 잘록하고 어둡다
-local WR = 0
 function K:cap(r, l, a, b, o)
 	o = o or {}
 	a, b = C(a), C(b or a)

@@ -3,7 +3,7 @@
 --!optimize 2
 -- 점토 빚기: 부드럽게 이어 붙인 거리 함수에서 매끈한 메시를 뽑는다 (surface nets)
 local Mesh = require(script.Parent.Mesh)
-local create, dot, cross, norm, mag = vector.create, vector.dot, vector.cross, vector.normalize, vector.magnitude
+local create, dot, cross, mag = vector.create, vector.dot, vector.cross, vector.magnitude
 local min, max, abs, sqrt, ceil = math.min, math.max, math.abs, math.sqrt, math.ceil
 local M = {}
 function M.smin(a, b, k)

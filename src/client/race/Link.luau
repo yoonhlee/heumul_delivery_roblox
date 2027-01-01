@@ -3,7 +3,7 @@
 -- 서버가 알려 온 일을 내 경주에 옮긴다. 시각이 적혀 오므로, 그 시각이 되었을 때 일어나게 한다.
 local RS = game:GetService("ReplicatedStorage")
 local Shared, Net = RS:WaitForChild("Shared"), RS:WaitForChild("Net")
-local V = require(Shared.sim.Vec)
+local V = require(Shared.Vec)
 local Wire, Ghost, Words, Race, Parcel = require(Shared.race.Wire), require(Shared.race.Ghost), require(Shared.race.Words), require(Shared.race.Race), require(Shared.race.Parcel)
 local Ev, Fast = Net.Ev, Net.Fast
 local mag, zero = vector.magnitude, vector.zero

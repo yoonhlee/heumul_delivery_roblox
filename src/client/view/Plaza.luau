@@ -8,7 +8,7 @@ local RS = game:GetService("ReplicatedStorage")
 local Shared = RS:WaitForChild("Shared")
 local Net = RS:WaitForChild("Net")
 local Mesh, Sdf, JB, Skins, Wear, Words = require(Shared.Mesh), require(Shared.Sdf), require(Shared.JellyBody), require(Shared.Skins), require(Shared.race.Wear), require(Shared.race.Words)
-local W, Fx, Life = require(script.Parent.W), require(script.Parent.Fx), require(script.Parent.Life)
+local W, Fx, Birds = require(script.Parent.W), require(script.Parent.Fx), require(script.Parent.Birds)
 local UI = require(script.Parent.Parent.ui.UI)
 local Race = script.Parent.Parent.race
 local K, Deco, Goods, Crown = require(Race.Kit), require(Race.Deco), require(Race.Goods), require(Race.Crown)
@@ -732,9 +732,9 @@ function Plaza.start()
 		bounces()
 		conveyor()
 		sway()
-		local BIRDS = {}
-		for i = 1, 5 do BIRDS[i] = { x = (i - 3) * 24, y = 62 + i * 9, z = -30 + i * 20, r = 90 + i * 22, v = 0.16 - i * 0.012, p = i * 2.2, s = 1.5 } end
-		local fly = Life.birds(root, "gull", BIRDS)
+		local L = {}
+		for i = 1, 5 do L[i] = { x = (i - 3) * 24, y = 62 + i * 9, z = -30 + i * 20, r = 90 + i * 22, v = 0.16 - i * 0.012, p = i * 2.2, s = 1.5 } end
+		local fly = Birds.flock(root, L)
 		if fly then table.insert(ticks, fly) end
 		petals()
 		table.insert(ticks, petStep)

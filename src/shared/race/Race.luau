@@ -4,7 +4,7 @@
 -- 한 판의 경주. 60Hz로만 움직인다.
 -- auth = true 인 쪽(서버)이 물건의 주인·도착 순서·탈락을 정하고, 저마다의 몸은 그 몸의 주인이 움직인다.
 -- 로블록스 기능을 하나도 쓰지 않아서 Studio 없이도 수백 판을 돌려 볼 수 있다.
-local V = require("../sim/Vec")
+local V = require("../Vec")
 local S = require("./Shapes")
 local Rng = require("./Rng")
 local Course = require("./Course")

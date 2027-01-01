@@ -3,7 +3,7 @@
 --!optimize 2
 -- 달리는 흐물이의 몸짓. 물리 한 틱마다 뼈 일곱 개와 팔 두 개의 자리를 정한다.
 -- 윗몸과 머리는 스프링에 매달려 한 박자 늦게 따라오고, 디딘 발은 땅에 박혀 있다.
-local V = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").sim.Vec)
+local V = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Vec)
 local create, dot, cross, mag = vector.create, vector.dot, vector.cross, vector.magnitude
 local sin, cos, abs, min, max, sqrt, floor, exp, atan2, pi = math.sin, math.cos, math.abs, math.min, math.max, math.sqrt, math.floor, math.exp, math.atan2, math.pi
 local clamp, wrap, hyp = V.clamp, V.wrapPi, V.hyp
@@ -42,7 +42,6 @@ function Pose.new(idx)
 end
 function Pose:squash(v) self.sqV -= v end
 
-local FWD, CLAP = {}, {}
 -- r: 선수(또는 같은 모양의 것), o: { dance, cheer, clap, sad, wave, held = 물건 id }
 function Pose:tick(r, dt, o)
 	local s = self

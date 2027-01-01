@@ -3,7 +3,7 @@
 --!optimize 2
 -- 컴퓨터 선수의 머리. 앞으로 1초 남짓을 여러 갈래로 미리 달려 보고 가장 나은 길을 고른다.
 -- 빨라지거나 느려지는 꼼수는 없다. 잘하고 못하고는 눈썰미(때를 잘못 재기), 망설임, 한눈팔기로만 갈린다.
-local V = require("../sim/Vec")
+local V = require("../Vec")
 local S = require("./Shapes")
 local Rng = require("./Rng")
 local create, dot, mag = vector.create, vector.dot, vector.magnitude

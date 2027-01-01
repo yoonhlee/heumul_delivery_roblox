@@ -29,7 +29,6 @@ local LOD = {
 	{ cell = 0.056, arm = 13, ring = 10, glove = 0.036, bub = 9, cut = 0.02 },
 	{ cell = 0.070, arm = 9, ring = 7, glove = 0.052, bub = 0, cut = 0.06 },
 }
-local function wl(p) return Body.weights(p) end
 -- ── 얼굴: 꼭짓점마다 표정 다섯 벌의 자리 ── 1 뜬 눈 2 감은 눈 3 질끈 4 놀람 5 함박웃음
 local function onFace(x, y, lift)
 	local p = create(x, y, 0.6)

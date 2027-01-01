@@ -3,7 +3,7 @@
 --!optimize 2
 -- 굴러다니는 작은 물체 하나: 나자빠진 흐물이, 떨어진 물건, 무너진 상자.
 -- 꼭짓점 몇 개(둥근 구슬)가 장애물 조각에 닿으면 튕기고 비빈다. 서로 쌓이는 일은 없어서 이만하면 된다.
-local V = require("../sim/Vec")
+local V = require("../Vec")
 local S = require("./Shapes")
 local create, dot, cross, mag = vector.create, vector.dot, vector.cross, vector.magnitude
 local qRot, qMul, qNorm = V.qRot, V.qMul, V.qNorm

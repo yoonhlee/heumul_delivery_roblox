@@ -5,13 +5,10 @@ local Config = {}
 -- 시뮬레이션은 미터, 화면은 스터드. 1미터 = 4스터드
 Config.SCALE = 4
 
--- 배달 동네가 놓인 자리 (스터드). 로비는 원점
+-- 대회장(언덕 마을 앞바다)이 놓인 자리 (스터드). 로비는 원점
 Config.ORIGIN = {
 	Lobby = vector.zero,
 	hill = vector.create(3200, 0, 0),
-	snow = vector.create(0, 0, 3200),
-	neon = vector.create(-3200, 0, 0),
-	canyon = vector.create(0, 0, -3200),
 }
 
 -- 배달 대회

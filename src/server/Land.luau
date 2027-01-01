@@ -1,10 +1,9 @@
 --!nonstrict
 --!native
 --!optimize 2
--- 땅과 물. 모양은 물리가 쓰는 높이 함수에서 그대로 가져온다. (지형 한 칸 = 4스터드 = 1미터)
-local RS = game:GetService("RunService")
+-- 땅과 물. (지형 한 칸 = 4스터드 = 1미터)
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-local Config, Maps = require(Shared.Config), Shared.sim.maps
+local Config = require(Shared.Config)
 local Ground = require(script.Parent.Ground)
 local T = workspace.Terrain
 local M = Enum.Material
@@ -88,9 +87,56 @@ local function ocean(o, r, R, top, bed)
 end
 Land.ocean = ocean
 
+-- 언덕 지형 높이 (길 바깥). 떨어진 것들이 닿는 바닥이자 화면 속 산비탈.
+local function terrain(x, z)
+	-- 큰 비탈: 바다(-z)로 내려가고 산(+z)으로 올라간다
+	local h = 13.2 + z * 0.42
+	if z > 18 then h += (z - 18) * 0.22 end
+	h += 2.2 * sin(x * 0.055 + 0.6) + 1.2 * sin(x * 0.13 + z * 0.05 + 2.0)
+	-- 서쪽 끝, 동쪽 끝은 조금 더 솟은 능선
+	h += 9 * sm(55, 120, x) + 7 * (1 - sm(-110, -45, x))
+	-- 현관 쪽 언덕
+	h += 5.6 * exp(-((x - 52) ^ 2) / 300 - ((z + 27) ^ 2) / 260)
+	-- 해안선 완만하게
+	if h < 1.5 then h = 1.5 + (h - 1.5) * 0.55 end
+	-- 흔들다리 아래 골짜기: 바닷물이 들어온다
+	local cx, w = 28 + 2.2 * sin((z + 31) * 0.09), 5.4 + max(0, -(z + 34)) * 0.28 - max(0, z + 24) * 0.075
+	if w > 0.5 then
+		local t = 1 - sm(w * 0.55, w + 2.6, abs(x - cx))
+		h = h * (1 - t) + min(h, -2.2 + max(0, z + 16) * 0.42) * t
+	end
+	return h
+end
+
+local function terrainCut(x, z)
+	local h = terrain(x, z)
+	local function p(x0, x1, z0, z1, y) -- 집과 길이 앉을 자리를 판판하게 누른다
+		local dx, dz = max(x0 - x, 0, x - x1), max(z0 - z, 0, z - z1)
+		local t = math.sqrt(dx * dx + dz * dz) / 1.4
+		if t < 1 then h = min(h, (y - 0.5) * (1 - t) + h * t) end
+	end
+	p(-7, 7, 0, 15.6, 12)
+	p(-5, 4.8, -5.5, 0, 12)
+	for i = 0, 5 do p(-4.4, 4.6, -14.5 + i * 1.5, -13 + i * 1.5, 8.2 + i * 0.6) end
+	p(-4.4, 4.8, -19, -14.5, 8.4)
+	p(-2, 2, -33.6, -19, 7.2)
+	p(1.6, 21, -34.6, -28.7, 7.2)
+	p(35, 39, -34.6, -28.7, 7.2)
+	for i = 0, 3 do p(39 + i * 2, 41 + i * 2, -34.2, -29.1, 7.2 + i * 0.55) end
+	p(47, 57, -36, -27, 9.4)
+	-- 서쪽 낭떠러지: 계단과 길목 왼쪽은 확 꺼져 있다
+	if x < -4.3 and z > -22 and z < 1.5 then
+		local d = -4.3 - x
+		local t = sm(0, 0.6, d) * (1 - sm(9, 20, d)) * min(1, min(z + 22, 1.5 - z) / 3)
+		local y = if z > -5.5 then 12 elseif z > -14.5 then 12 + (z + 5.5) * 0.4 else 8.4
+		h = h * (1 - t) + min(h, y - 5.2) * t
+	end
+	return h
+end
+
 local BUILD = {}
 function BUILD.hill(o)
-	local cut = require(Maps.Hill).terrainCut
+	local cut = terrainCut
 	local function h(x, z)
 		local y = cut(x, z) + 0.2 * sin(x * 1.1 + z * 0.7) * sin(z * 0.9) + 0.45 * fbm(x * 0.11, z * 0.11, 2) * (1 - exp(-max(0, outside(x, z, { -8, 58, -36, 16 })) * 0.3)) - 0.12
 		if y < 0 then y = max(y * 1.25, -6.5) end
@@ -111,39 +157,6 @@ function BUILD.hill(o)
 	end, 0, true)
 	ocean(o, { -132, 188, -132, 92 }, { -420, 480, -480, 92 }, 0, -7)
 end
-function BUILD.snow(o)
-	local cut = require(Maps.Snow).terrainCut
-	local core = { -6, 72, -31, 1 }
-	local function h(x, z)
-		local f = outside(x, z, core)
-		local y = cut(x, z) + fbm(x * 0.13, z * 0.13, 3) * 1.7 * sm(1.5, 9, f)
-		local m = outside(x, z, { -44, 98, -74, 24 })
-		if m > 0 then y += sm(0, 60, m) * (10 + 26 * abs(fbm(x * 0.021 + 3, z * 0.021 + 8, 4) * 2)) * (if z < -74 then 0.45 else 1) end
-		-- 가파른 곳은 바위 턱
-		return max(y, -13) - 0.1
-	end
-	carve(o, { -76, 132, -112, 60 }, h, function(x, z, y, sl)
-		local n = fbm(x * 0.17, z * 0.17, 2)
-		if sl > 1.05 + n * 0.8 then return M.Rock, M.Rock end
-		return M.Snow, if sl > 0.8 then M.Rock else M.Snow
-	end, nil, true)
-end
-function BUILD.canyon(o)
-	-- 빚은 땅과 같은 식을 쓰되, 한 칸이 1미터라 길은 단단한 판(Plain)으로 따로 깐다
-	local H = require(script.Parent.ground.canyon).H
-	carve(o, { -80, 128, -124, 64 }, function(x, z) return max(H(x, z) - 0.3, -5) end, function(x, z, y, sl)
-		local n = fbm(x * 0.12, z * 0.12, 2)
-		if sl > 0.85 + n * 0.4 then -- 절벽의 켜: 높이마다 다른 색
-			local b = (y + n * 1.2 + fbm(x * 0.05, z * 0.05, 1) * 2) % 4.6
-			local c = if b < 2.4 then M.Sandstone elseif b < 2.9 then M.Limestone else M.Ground
-			return c, c
-		end
-		if y < 0.9 + n * 0.5 then return M.Sand, M.Sand end
-		if y < 2.2 + n * 1.5 and n > 0.12 then return M.Grass, M.Ground end
-		return M.Sand, M.Sandstone
-	end, 0, true)
-end
-function BUILD.neon() end
 -- 광장이 있는 섬 (tools/world/lobby.mjs 의 H 와 같은 식)
 function Land.lobby()
 	local function h(x, z)
@@ -166,46 +179,8 @@ function Land.lobby()
 	Ground.build("Lobby")
 end
 
-local WATER = {}
--- 협곡의 강: 빚은 땅의 높이가 물보다 낮은 칸에만 물을 채운다
-function WATER.canyon(o)
-	local G = require(script.Parent.ground.canyon)
-	local x0, x1, z0, z1, N = -136, 184, -76, -6, 40
-	for cx = x0, x1 - 1, N do
-		for cz = z0, z1 - 1, N do
-			local nx, nz = min(N, x1 - cx), min(N, z1 - cz)
-			local mat, occ, any = table.create(nx), table.create(nx), false
-			for i = 1, nx do
-				mat[i], occ[i] = {}, {}
-				for j = 1, 4 do mat[i][j], occ[i][j] = table.create(nz, M.Air), table.create(nz, 0) end
-				local x = cx + i - 0.5
-				local r = G.river(x)
-				for k = 1, nz do
-					local z = cz + k - 0.5
-					if abs(z - r) > 16 and not (x > -2 and x < 26 and z > r) then continue end
-					if G.H(x, z) < 0.7 then
-						any = true
-						for j = 1, 4 do mat[i][j][k], occ[i][j][k] = M.Water, 1 end
-					end
-				end
-			end
-			if any then
-				local a = Vector3.new(o.x + cx * 4, o.y - 16, o.z + cz * 4)
-				T:WriteVoxels(Region3.new(a, a + Vector3.new(nx, 4, nz) * 4), 4, mat, occ)
-			end
-			task.wait()
-		end
-	end
-end
 function Land.build()
-	for id, f in BUILD do
-		if workspace.World:FindFirstChild(id) then
-			local ok, e = pcall(function()
-				if not Ground.build(id) then f(Config.ORIGIN[id]) elseif WATER[id] then WATER[id](Config.ORIGIN[id]) end
-			end)
-			if not ok then warn("땅 만들기 실패", id, e) end
-		end
-	end
+	local ok, e = pcall(BUILD.hill, Config.ORIGIN.hill)
+	if not ok then warn("땅 만들기 실패", e) end
 end
-Land.BUILD = BUILD
 return Land

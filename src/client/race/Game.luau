@@ -23,10 +23,6 @@ local board, folder
 local early = {}
 
 local function now() return workspace:GetServerTimeNow() end
-local function press(k)
-	Game.pressed = k
-end
-
 local function core(on)
 	for _, t in { "PlayerList", "Backpack", "Health", "EmotesMenu" } do pcall(function() StarterGui:SetCoreGuiEnabled((Enum.CoreGuiType :: any)[t], on) end) end
 end

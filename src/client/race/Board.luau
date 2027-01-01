@@ -5,7 +5,6 @@ local new, V2, U2, off = UI.new, Vector2.new, UDim2.new, UDim2.fromOffset
 local hex = Color3.fromHex
 local WHITE, INK, CREAM = Color3.new(1, 1, 1), UI.INK, UI.CREAM
 local GREEN = hex("#22a366")
-local u = 7.2 -- 720 높이의 1%
 local Board = {}
 Board.__index = Board
 

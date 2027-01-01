@@ -29,6 +29,7 @@ Game.home = function() Net.Ev:FireServer("home") end
 Game.again = function() Net.Ev:FireServer("again") end
 Input.pressed = Game.key
 
+Hub.mute = Audio.toggle
 Hub.init()
 Look.set("lobby")
 Plaza.start()
@@ -37,7 +38,6 @@ UI.sound = function(n) Audio.play(n, if n == "ui" then { g = 0.6 } else nil) end
 
 local function setProfile(d)
 	profile = d
-	Hub.profile(d)
 	Plaza.setProfile(d)
 end
 Net.Ev.OnClientEvent:Connect(function(k, a, ...)

@@ -39,15 +39,6 @@ local function eye(k, x, y, z, r, tall, dir)
 	end)
 end
 -- 웃는 입: 표면 함수 f(x, y) → z 위를 따라가는 가는 관
-local function smile(k, f, w, y, d, r, col)
-	local L = {}
-	for i = 0, 8 do
-		local u = i / 4 - 1
-		local yy = y + d * u * u
-		L[i + 1] = create(u * w, yy, f(u * w, yy) + r * 0.3)
-	end
-	k:tub(L, r, 6, col or "#1a1016", { dome = 0.9 })
-end
 local function onto(f, x, y, z0) -- 앞(z)에서 쏘아 표면을 찾는다
 	local p = create(x, y, z0 or 0.8)
 	for _ = 1, 50 do

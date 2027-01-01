@@ -3,7 +3,7 @@
 --!optimize 2
 -- 경주 통신의 짐 싸기. 한 사람 몫이 열 바이트 남짓이라 스무 명을 한 봉투(1000바이트 아래)에 담는다.
 -- 움직이는 발판 위의 사람은 발판에서 잰 자리를 보낸다. 받는 쪽 시계가 조금 달라도 발이 미끄러지지 않는다.
-local V = require("../sim/Vec")
+local V = require("../Vec")
 local create = vector.create
 local wu8, wi8, wi16, wf32 = buffer.writeu8, buffer.writei8, buffer.writei16, buffer.writef32
 local ru8, ri8, ri16, rf32 = buffer.readu8, buffer.readi8, buffer.readi16, buffer.readf32

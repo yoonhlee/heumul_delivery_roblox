@@ -3,7 +3,7 @@
 --!optimize 2
 -- 구간 열여섯 가지. 좌표는 구간 들머리의 바닥 가운데가 원점, +z가 앞.
 -- 하나하나를 세 단어로 설명할 수 있어야 한다: "가짜 벽 뚫기", "뿅망치 사이 빠져나가기" …
-local V = require("../sim/Vec")
+local V = require("../Vec")
 local S = require("./Shapes")
 local create = vector.create
 local box, cyl, cap, ball = S.box, S.cyl, S.cap, S.ball

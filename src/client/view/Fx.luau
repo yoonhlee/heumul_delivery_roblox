@@ -146,70 +146,6 @@ function Fx.stop()
 	table.clear(free)
 	table.clear(rings)
 end
-local function tone(S, i)
-	local w = S.info.who[i]
-	local k = w and require(game:GetService("ReplicatedStorage").Shared.Skins).byId[w.skin]
-	return hex(if k then k.color else "#ff6a5a")
-end
-function Fx.event(e, S)
-	local g, t = S.g, e.t
-	local p = e.p and g:byIdx(e.p)
-	local foot = p and create(p.pos.x, p.pos.y - 0.86, p.pos.z)
-	if t == "step" and p then
-		if math.random() < 0.6 then Fx.burst("drops", foot, 1, tone(S, e.p), 0.55) end
-		if S.info.map == "snow" or S.info.map == "canyon" then Fx.burst("dust", foot, 1, if S.info.map == "snow" then "#ffffff" else "#e8b98a", 0.5) end
-	elseif t == "land" and p then
-		if e.v > 2 then Fx.burst("dust", foot, 5, nil, clamp(e.v / 6, 0.5, 1.3)) end
-	elseif t == "grab" then
-		Fx.burst("drops", e.pos, 4, tone(S, e.p), 0.6)
-	elseif t == "release" and e.why == "slip" then
-		Fx.burst("drops", e.pos, 12, tone(S, e.p), 1.1)
-	elseif t == "hit" then
-		if e.v > 1.7 then Fx.burst("dust", e.pos, 5, nil, clamp(e.v / 5, 0.5, 1.4)) end
-		if e.v > 3.4 then S.cam:shake(clamp(e.v * 0.035, 0, 0.3)) end
-	elseif t == "crack" then
-		Fx.burst("dust", e.pos, 6, "#f8f2ea", 0.8)
-		Fx.chips(e.pos, clamp(e.dmg / 5, 2, 10))
-	elseif t == "heave" and p then
-		Fx.burst("dust", foot, 3, nil, 0.6)
-	elseif t == "flop" and S.cv and S.cv.at then
-		Fx.burst("dust", S.cv.at, 6)
-	elseif t == "bonk" or t == "doorHit" then
-		if p then Fx.burst("spark", p.pos, 8, "#ffe680") end
-		S.cam:shake(0.3)
-	elseif t == "respawn" and p then
-		Fx.burst("spark", p.pos, 14, "#b3e6ff")
-	elseif t == "late" then
-		Fx.burst("drops", e.pos, 16, tone(S, e.p), 1.4)
-	elseif t == "pad" then
-		Fx.burst("spark", create(g.pad.x, g.pad.y + 0.4, g.pad.z), 14, "#ffc740")
-	elseif t == "shatter" and S.cv and S.cv.at then
-		local at = S.cv.at + create(0, 0.8, 0)
-		Fx.burst("dust", at, 22, "#fbf5ee", 2.2)
-		Fx.chips(at, 34, 2.4)
-	elseif t == "dip" then
-		Fx.splash(e.pos, 0.55)
-	elseif t == "splash" then
-		Fx.splash(e.pos, 1)
-	elseif t == "success" then
-		Fx.confetti(create(g.pad.x + 1.3, g.pad.y + 2.1, g.pad.z), g.pad.y)
-	elseif t == "crossHit" and e.kind == "ball" then
-		Fx.burst("dust", e.pos, 18, "#f7fbff", 2.6)
-		Fx.chips(e.pos, 26, 1.7, "#ffffff")
-		S.cam:shake(0.5)
-	elseif t == "crumble" then
-		Fx.burst("dust", e.pos, 14, "#ebb380", 2)
-		Fx.chips(e.pos, 12, 1.4, "#c08a60")
-		S.cam:shake(0.22)
-	elseif t == "crackle" then
-		Fx.burst("dust", e.pos, 4, "#ebb380", 0.8)
-	elseif t == "stomp" then
-		for i = 0, 7 do
-			local a = i / 8 * pi * 2
-			Fx.burst("dust", e.pos + create(cos(a) * 1.2, 0.15, sin(a) * 1.9), 3, "#ebb380", 1.7)
-		end
-	end
-end
 function Fx.render(sdt, dt, S)
 	if not bm then return end
 	stepBits(math.min(sdt, 1 / 20))
@@ -226,19 +162,6 @@ function Fx.render(sdt, dt, S)
 			W.move(r.p, CFrame.new(W.pos(r.at)) * CFrame.Angles(0, 0, pi / 2))
 		else
 			W.move(r.p, CFrame.new(0, -400, 0))
-		end
-	end
-	local cv, g = S.cv, S.g
-	-- 물건의 성질이 흘리는 것
-	if cv and cv.at and not cv.gone and g.phase ~= "receipt" then
-		Fx.acc = (Fx.acc or 0) + sdt
-		if Fx.acc > 0.09 then
-			Fx.acc = 0
-			local b, adj = cv.at, cv.adj
-			local function near(k) return create((rnd() - 0.5) * k, 0.4 + rnd() * 0.8, (rnd() - 0.5) * k) end
-			if adj == "slippery" and rnd() < 0.5 + cv.k then Fx.burst("drops", b + near(0.9), 1, "#ccf2ff", 0.4) end
-			if g.combo and g.combo.rare and rnd() < 0.7 then Fx.burst("spark", b + near(1.4), 1, "#ffcc4d", 0.5) end
-			if adj == "floaty" and rnd() < 0.7 then Fx.bit(b + near(1.4), create(0, 0.7 + cv.k, 0), Vector3.one * (0.3 + rnd() * 0.3), "#bfe3ff", { g = -0.6, drag = 0.2, life = 0.9, ball = true, t = 0.55 }) end
 		end
 	end
 end

@@ -23,6 +23,27 @@ local function cancel()
 	Hub.queue(nil)
 	Net.Ev:FireServer("cancel")
 end
+-- 소리 끄고 켜기 (M)
+local slash
+local function mute()
+	slash.Visible = Hub.mute()
+end
+local function note()
+	local b = new("TextButton", { Name = "Sound", Text = "", AutoButtonColor = false, Size = off(46, 46), AnchorPoint = V2(0, 1), Position = U2(0, 18, 1, -22), BackgroundColor3 = UI.CREAM, Parent = g }, { UI.round(14) })
+	UI.border(b, 3.5)
+	UI.scaled(b)
+	local function bit(w, h, x, y, rot, r) return new("Frame", { AnchorPoint = V2(0.5, 0.5), Size = off(w, h), Position = off(x, y), Rotation = rot, BackgroundColor3 = UI.INK, Parent = b }, { new("UICorner", { CornerRadius = UDim.new(r or 0, 0) }) }) end
+	bit(12, 9, 16, 32, -20, 0.5)
+	bit(12, 9, 31, 29, -20, 0.5)
+	bit(3, 20, 20.5, 22, 0)
+	bit(3, 20, 35.5, 19, 0)
+	bit(18, 6, 28, 12.5, -11)
+	slash = bit(44, 5, 23, 23, -45, 0.5)
+	slash.BackgroundColor3, slash.Visible, slash.ZIndex = UI.RED, false, 3
+	UI.press(b, mute)
+	game:GetService("UserInputService").InputBegan:Connect(function(i, used) if not used and i.KeyCode == Enum.KeyCode.M then mute() end end)
+end
+Hub.mute = function() return false end
 function Hub.init()
 	g = UI.screen("Hub", 8)
 	local hold = new("Frame", { Name = "Bottom", AnchorPoint = V2(0.5, 1), Position = U2(0.5, 0, 1, -22), AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 1, Parent = g })
@@ -38,6 +59,7 @@ function Hub.init()
 	local r2 = new("Frame", { Size = off(440, 46), BackgroundTransparency = 1, LayoutOrder = 3, Parent = wait })
 	local track = new("Frame", { Name = "Track", AnchorPoint = V2(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = off(320, 14), BackgroundColor3 = hex("#e4d6bd"), Parent = r2 }, { UI.pill() })
 	bar = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = hex("#22b573"), Parent = track }, { UI.pill() })
+	note()
 	UI.button({ Parent = r2, name = "Cancel", text = "취소", w = 104, h = 40, size = 20, r = 13, depth = 5, anchor = V2(1, 0.5), pos = UDim2.fromScale(1, 0.5), click = cancel })
 end
 local shown = {}
@@ -71,7 +93,6 @@ function Hub.queue(q)
 		end
 	end
 end
-function Hub.profile(d) end
 function Hub.show(on)
 	Hub.on = on
 	g.Enabled = on

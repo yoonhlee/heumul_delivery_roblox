@@ -1,7 +1,7 @@
 --!nonstrict
 --!native
 -- 미터 세계(물리)와 스터드 세계(화면)를 잇는 도구
-local V = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").sim.Vec)
+local V = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared").Vec)
 local W = { S = 4, O = Vector3.zero }
 local mag = vector.magnitude
 function W.pos(p): Vector3 return W.O + Vector3.new(p.x * 4, p.y * 4, p.z * 4) end

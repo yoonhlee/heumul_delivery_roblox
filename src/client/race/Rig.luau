@@ -2,7 +2,7 @@
 --!native
 -- 경주 카메라: 달릴 때는 등 뒤에서, 소개할 때는 코스를 훑고, 끝나면 우승자를 돈다.
 local Shared = game:GetService("ReplicatedStorage"):WaitForChild("Shared")
-local V = require(Shared.sim.Vec)
+local V = require(Shared.Vec)
 local S = require(Shared.race.Shapes)
 local W = require(script.Parent.Parent.view.W)
 local create, mag = vector.create, vector.magnitude

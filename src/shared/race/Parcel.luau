@@ -2,7 +2,7 @@
 --!native
 --!optimize 2
 -- 배달할 물건. 이고 있을 때는 흔들흔들 매달린 추, 놓치면 굴러다니는 진짜 물체.
-local V = require("../sim/Vec")
+local V = require("../Vec")
 local Item = require("./Item")
 local Rigid = require("./Rigid")
 local create, mag = vector.create, vector.magnitude
