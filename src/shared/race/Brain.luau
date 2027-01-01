@@ -204,6 +204,7 @@ end
 function Brain:plan(I)
 	local r, race, R = self.r, self.race, self.R
 	local gx, gz = self:target()
+	local seg = race.course.segs[r.L.i]
 	local dx, dz = gx - r.pos.x, gz - r.pos.z
 	local D, base = hyp(dx, dz), math.atan2(dx, dz)
 	local near, it = self:_near(), r:item()
@@ -215,8 +216,9 @@ function Brain:plan(I)
 	end
 	local best, bh, bs, bj, bd = 1e9, 0, 0, false, false
 	local jig = if self.stuck > 2.2 then (R() - 0.5) * 2.6 else 0
+	local leap = if self.stuck > 1.4 and seg.kind ~= "doors" then 0.9 else 0 -- 막혔으면 뛰어 본다
 	local function test(a, s, j)
-		local c = self:_roll(base + a + jig, sp * s, j, near, D, gx, gz, vj, gr, mob) + abs(a) * 0.12 + (if j then 0.3 else 0) + R() * 0.12 * (1.3 - self.skill)
+		local c = self:_roll(base + a + jig, sp * s, j, near, D, gx, gz, vj, gr, mob) + abs(a) * 0.12 + (if j then 0.3 - leap else 0) + R() * 0.12 * (1.3 - self.skill)
 		if c < best then best, bh, bs, bj = c, base + a + jig, s, j end
 	end
 	if D > 0.5 and not (self.wait and D < 0.9) then
@@ -229,7 +231,6 @@ function Brain:plan(I)
 	if self.wait and D > 0.3 then test(0, 0.4, false) end
 	if not r.grounded and not r.diving and r.air > 0.3 and self.skill > 0.45 and r.v.y < 0.5 and self:_drop(near) then bd = true end
 	-- 떠 있는 김에 몸을 날린다 (미끄럼틀)
-	local seg = race.course.segs[r.L.i]
 	if seg.wet and r.L.z > 3 and r.grounded and not r.diving and R() < 0.02 * (0.5 + self.skill) then bj = true end
 	I.x, I.z = sin(bh) * bs, cos(bh) * bs
 	if bj then self.jumpHold, I.jump = 0.3, true end
@@ -251,7 +252,7 @@ function Brain:_ground(near, q, x, y, z)
 	local p = create(x, y, z)
 	q = min(N + 6, q + 2)
 	for _, n in near do
-		if not n.ground then continue end
+		if not n.ground or (n.stack and (n.b.st.fake or self.bumped ~= n.b.id)) then continue end
 		local F = n.F
 		local P = if F then F.P[q] else n.P
 		local dx, dz, R = x - P.x, z - P.z, n.R

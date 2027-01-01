@@ -11,7 +11,7 @@ local create, mag, dot = vector.create, vector.magnitude, vector.dot
 local min, max, clamp, sqrt, exp = math.min, math.max, math.clamp, math.sqrt, math.exp
 local Crowd = {}
 Crowd.__index = Crowd
-Crowd.BUDGET = 0.0034
+Crowd.BUDGET, Crowd.MAX = 0.0036, 8 -- 한 프레임에 남들에게 쓰는 시간(초)과 사람 수
 local FAR = CFrame.new(0, -500, 0)
 local pool = {} -- 판이 바뀌어도 같은 차림이면 다시 쓴다
 local broken = false
@@ -137,8 +137,10 @@ function Crowd:render(race, poses, al, dt, rig)
 	table.sort(pick, function(a, b) return a[2] > b[2] end)
 	local n = 0
 	for _, x in pick do
-		if n < 2 or os.clock() - t0 < Crowd.BUDGET then
-			x[3]:deform(x[4], al, eye)
+		if n < 2 or (n < Crowd.MAX and os.clock() - t0 < Crowd.BUDGET) then
+			local g = x[3]
+			g.turn = (g.turn or x[1]) + 1
+			g:deform(x[4], al, eye, g.turn % 3 ~= 0)
 			self.age[x[1]] = 0
 			n += 1
 		end

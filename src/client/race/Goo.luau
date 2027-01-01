@@ -356,7 +356,7 @@ function Goo.new(look, q, parent)
 		for side = -1, 1, 2 do
 			local hx, hy, y0 = if side < 0 then 0.215 else 0.150, if side < 0 then 0.170 else 0.115, if side < 0 then 0.745 else 0.735
 			local far = if q == 1 then 0 else 0.003
-			local NX, NY = if side < 0 then 10 else 7, if side < 0 then 8 else 6
+			local NX, NY = if side < 0 then (if q == 1 then 10 else 7) else (if q == 1 then 7 else 5), if side < 0 then (if q == 1 then 8 else 6) else (if q == 1 then 6 else 4)
 			local r = 0.05
 			-- 둥근 네모: 바깥 고리 둘(단) + 속
 			local function out(u, v, inset)
@@ -573,7 +573,8 @@ function Goo:place(P, al)
 	W.move(self.part, CFrame.new(W.pos(o)) * CFrame.Angles(0, yaw, 0))
 	return o, yaw
 end
-function Goo:deform(P, al, eye)
+-- lazy: 이번에는 색을 새로 칠하지 않는다 (먼 선수)
+function Goo:deform(P, al, eye, lazy)
 	local K, L = self.k, LOD[self.q]
 	local A, B = P.prev, P.cur
 	local o, yaw = Goo.frame(P, al)
@@ -662,12 +663,13 @@ function Goo:deform(P, al, eye)
 			vn[j + i] = x * n.x + f * n.y + z * n.z
 		end
 	end
-	self:shade(loc, loc(eye - o))
+	self:shade(loc, loc(eye - o), lazy and self.shaded)
+	self.shaded = true
 	self.em:BatchSetValues(K.vid, vp)
 	self.em:BatchSetValues(K.nid, vn)
 end
 -- 젤리답게: 얇은 가장자리는 맑고, 해 반대편 아랫배에는 속빛이 맺히고, 하늘 쪽은 뿌옇게 빛난다
-function Goo:shade(loc, eye)
+function Goo:shade(loc, eye, lazy)
 	local K = self.k
 	local vp, vn = K.vp, K.vn
 	local V = unit(eye, create(0, 0, 1))
@@ -679,7 +681,17 @@ function Goo:shade(loc, eye)
 	local cb, cin, cvi, cn = K.cb, K.cin, K.cvi, K.cn
 	local nBody, rest = K.nBody, K.zone
 	local p1, w1, p2, w2 = zero, 0, zero, 0
-	for i = 1, #cb do
+	if lazy then -- 반짝임이 앉을 자리만 찾는다
+		for i = 1, nBody do
+			local h = dot(vn[i], Hv)
+			if h > 0.86 then
+				local q = (h - 0.86) * (h - 0.86)
+				local y = rest[i].y
+				if y > 1.2 then p1 += vp[i] * q w1 += q elseif y > 0.36 and y < 0.56 then p2 += vp[i] * q w2 += q end
+			end
+		end
+	end
+	for i = 1, if lazy then 0 else #cb do
 		local vi = cvi[i]
 		local n = vn[vi]
 		local c, inn = cb[i], cin[i]
@@ -699,7 +711,7 @@ function Goo:shade(loc, eye)
 		end
 		cn[i] = Color3.new(c.x, c.y, c.z)
 	end
-	self.em:BatchSetValues(K.cid, cn)
+	if not lazy then self.em:BatchSetValues(K.cid, cn) end
 	-- 속기포
 	local j = K.b0
 	for _, b in K.bub do

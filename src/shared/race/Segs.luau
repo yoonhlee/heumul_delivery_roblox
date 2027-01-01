@@ -265,9 +265,9 @@ return function(Course)
 		-- 통 사이 골에 깔린 긴 베개: 골이 깊어 갇히는 일이 없게
 		for i = 0, n do
 			local ends = i == 0 or i == n
-			local z = if i == n then s.L - 1.42 elseif i > 0 then 1.2 + 0.32 + r + (i - 0.5) * gap else 1.42
-			local q = if ends then 0.36 else 0.42
-			s:add({ kind = "rail", p = create(0, if ends then -0.86 else -1.12, z), qv = bv, qw = bw, look = { r = q, l = W - 1.2, c = 2 }, parts = { { s = cap(q, W - 1.2), role = "floor" } } })
+			local z = if i == n then s.L - 1.12 elseif i > 0 then 1.2 + 0.32 + r + (i - 0.5) * gap else 1.12
+			local q = if ends then 0.5 else 0.42 -- 양 끝 베개는 바닥 높이까지 올라와 디딤돌이 된다
+			s:add({ kind = "rail", p = create(0, if ends then -0.56 else -1.12, z), qv = bv, qw = bw, look = { r = q, l = W - 1.2, c = 2 }, parts = { { s = cap(q, W - 1.2), role = "floor" } } })
 		end
 	end
 

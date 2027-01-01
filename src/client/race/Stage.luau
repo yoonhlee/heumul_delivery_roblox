@@ -826,7 +826,8 @@ function Stage:_build()
 	local one = probe:bake("probe")
 	if not one then return end -- 메시를 쓸 수 없는 곳
 	for _, q in one do q[1]:Destroy() end
-	for si, s in C.segs do
+	for si = #C.segs, 1, -1 do -- 첫 비행이 결승점에서 시작하니 그쪽부터 짓는다
+		local s = C.segs[si]
 		local k, signs = K.new(), {}
 		local o = create(s.o.x, s.o.y, s.o.z)
 		local gone = {}

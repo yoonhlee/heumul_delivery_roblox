@@ -20,7 +20,7 @@ end
 for _, id in string.split(o.course, ",") do
 	local t0, ticks, first, mid, last, falls, hits, steals, stuck, dur, n = host.now(), 0, 0, 0, 0, 0, 0, 0, 0, 0, 0
 	local segT = {}
-	local whacks = {}
+	local whacks, holds = {}, {}
 	for try = 1, tonumber(o.tries) do
 		local seed = tonumber(o.seed) + try - 1
 		local rd = ROUND[id]
@@ -42,7 +42,8 @@ for _, id in string.split(o.course, ",") do
 		for _ = 1, 60 do race:step() end
 		race:setPhase("go")
 		local drops = table.create(20, 0)
-		local enter = {}
+		local enter, hold = {}, {}
+		for i = 1, 20 do hold[i] = { s = 0, t = 0 } end
 		while race.phase == "go" do
 			race:step()
 			ticks += 1
@@ -59,8 +60,19 @@ for _, id in string.split(o.course, ",") do
 					s[1] += race.runT s[2] += 1
 				end
 				if r.pos ~= r.pos then error("NaN " .. i) end
+				-- 한자리에 5초 넘게 묶여 있으면 어디인지 적는다
+				if r.state ~= "done" and not r.out then
+					local h = hold[i]
+					if math.abs(r.L.s - h.s) > 1.2 then
+						if h.t > 5 then table.insert(holds, { h.t, string.format("%s z%.1f x%.1f y%.1f %.0f초(%d번, %s, seed=%d t=%.0f)", h.k, h.z, h.x, h.y, h.t, i, h.st, seed, race.runT) }) end
+						h.s, h.t = r.L.s, 0
+					else
+						h.t += 1 / 60
+						h.k, h.z, h.x, h.y, h.st = course.segs[k].kind, r.L.z, r.L.x, r.L.y, r.state .. (if r.grounded then "" else "·뜸") .. (if r.parcel then "" else "·빈손")
+					end
+				end
 			end
-			if o.trace and race.frame % 30 == 0 then
+			if o.trace and race.frame % tonumber(o.every or "30") == 0 and race.runT > tonumber(o.from or "0") and race.runT < tonumber(o.to or "999") then
 				local r = race.runners[tonumber(o.trace)]
 				print(string.format("%.1f %s seg%d z%.1f x%.1f y%.2f v%.1f g=%s %s", race.runT, r.state, r.L.i, r.L.z, r.L.x, r.L.y, vector.magnitude(r.v), tostring(r.grounded), if r.parcel then r.parcel.combo.adj.id else "-"))
 			end
@@ -85,6 +97,8 @@ for _, id in string.split(o.course, ",") do
 	local w = {}
 	for k, c in whacks do table.insert(w, k .. " " .. string.format("%.1f", c / n)) end
 	table.sort(w)
+	table.sort(holds, function(a, b) return a[1] > b[1] end)
+	for i = 1, math.min(#holds, 8) do print("   묶임: " .. holds[i][2]) end
 	print("   넘어진 까닭(판마다): " .. table.concat(w, " · "))
 end
 for _, T in { adjS, nounS } do

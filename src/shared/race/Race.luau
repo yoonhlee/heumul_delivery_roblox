@@ -246,6 +246,15 @@ function Race:affect(o, kind, x, y, z, why, by)
 	return true
 end
 
+-- 벽에 붙어 서서 0.3초 넘게 밀고 있는가
+local function lean(r, n)
+	local I = r.input
+	if r.leanF ~= nil and r.race.frame - r.leanF > 2 then r.lean = 0 end
+	if not I or -(I.x * n.x + I.z * n.z) < 0.5 then return false end
+	if r.leanF ~= r.race.frame then r.lean = (r.lean or 0) + Race.DT end
+	r.leanF = r.race.frame
+	return r.lean > 0.3
+end
 -- 장애물에 맞았나
 function Race:_touch(r)
 	local st = r.state
@@ -262,6 +271,7 @@ function Race:_touch(r)
 				self:_stack(b, r)
 			elseif self.phase == "go" and r.hitCd <= 0 then
 				local d, n = dist(a.s, a.P, a.qv, a.qw, pos)
+				if d < 0.42 and self.brains[r.idx] and lean(r, n) then self.brains[r.idx].bumped = b.id end -- 천천히 밀어 봐도 꿈쩍 않으면 진짜 벽
 				if d < 0.40 then
 					local v = -(r.pv.x * n.x + r.pv.z * n.z)
 					if v > 2.6 then
@@ -369,7 +379,7 @@ function Race:_stack(b, r)
 	local d, n = dist(a.s, a.P, a.qv, a.qw, r.pos)
 	if d > 0.42 then return end
 	local v = max(-(r.pv.x * n.x + r.pv.z * n.z), 0)
-	if v < 1.4 and r.state ~= "down" then return end
+	if v < 1.4 and r.state ~= "down" and not lean(r, n) then return end
 	self:crash(b, r.pos, -n, v, r.idx)
 	r:stagger(0.12)
 	self:send("crash", r, b, r.pos, -n, v)

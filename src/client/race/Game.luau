@@ -60,6 +60,8 @@ function Game.stop()
 	Input.enable(false)
 	Input.showTouch(false)
 	core(true)
+	Crowd.clear()
+	Goods.clear()
 	W.O = Vector3.zero
 end
 
@@ -129,7 +131,7 @@ local function swap()
 	for i, r in s.race.runners do s.poses[i]:tick(r, DT, s:opt(r)) end
 	Game.scene = "wait"
 	board:exit(s.me == nil)
-	Audio.scene("race")
+	Audio.scene("wait")
 end
 
 local OPT = {}
@@ -203,7 +205,7 @@ local function over(s)
 	elseif not won and s.me then
 		board:shout("아깝다!", "bad", 1.6)
 	end
-	Audio.cue("over", ok == true)
+	Audio.cue("over", if s.me then ok == true else nil)
 end
 local function kb(k)
 	return if Input.mode == "touch" then nil elseif Input.mode == "pad" then (if k == "go" then "A" else "B") else (if k == "go" then "스페이스" else "L")
@@ -261,7 +263,6 @@ local function result(s, list)
 		line = if alive then `*{mine[4]}등*으로 통과! 다음 판은 {n}명이 달려요` elseif mine then `{#list}명 가운데 *{mine[4]}등*` else `다음 판은 {n}명이 달려요`,
 		buttons = if alive then {} else { { name = "again", text = "새 대회", main = true, key = kb("go") }, { name = "home", text = "로비로", key = kb("no") } },
 	})
-	Audio.cue("result", alive == true)
 end
 
 -- ── 일어난 일 ──
@@ -449,6 +450,7 @@ local function inputs(s)
 		local I = s.I or { x = 0, z = 0, jump = false, act = false }
 		s.I = I
 		s.brain = s.brain or require(Shared.race.Brain).new(s.race, s.me, { skill = Game.auto, spite = 0.5 })
+		s.race.brains[s.meIdx] = s.brain
 		if s.me.state ~= "done" then s.brain:think(I, Game.scene ~= "count") end
 		INP[s.meIdx] = I
 		return INP
@@ -468,6 +470,7 @@ function Game.frame(dt)
 	local s = cur
 	if not s then
 		if Game.wait then Game.wait(dt) end
+		Audio.update(dt, nil, "wait")
 		return
 	end
 	local T = t - s.t0
@@ -527,7 +530,7 @@ function Game.frame(dt)
 	W.flush()
 	if Game.scene == "race" or Game.scene == "count" or Game.scene == "over" then hud(s, al, dt) end
 	Input.showTouch(Input.mode == "touch" and s.me ~= nil and s.me.place == 0 and (Game.scene == "race" or Game.scene == "count"))
-	Audio.update(dt, s)
+	Audio.update(dt, s, Game.scene)
 end
 function Game.batch(tag, list)
 	for _, s in { cur, nxt } do if s.tag == tag and s.link then return s.link:batch(list) end end
