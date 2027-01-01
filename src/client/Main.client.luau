@@ -29,7 +29,7 @@ Game.home = function() Net.Ev:FireServer("home") end
 Game.again = function() Net.Ev:FireServer("again") end
 Input.pressed = Game.key
 
-Hub.mute = Audio.toggle
+Hub.mute, Hub.cue = Audio.toggle, Audio.cue
 Hub.init()
 Look.set("lobby")
 Plaza.start()

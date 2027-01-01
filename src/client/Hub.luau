@@ -9,7 +9,9 @@ local UI, Board = require(script.Parent.ui.UI), require(script.Parent.race.Board
 local new, V2, U2, off, hex = UI.new, Vector2.new, UDim2.new, UDim2.fromOffset, Color3.fromHex
 local me = Players.LocalPlayer
 local Hub = { on = true }
-local g, goB, wait, n, sub, pips, bar
+local g, goB, wait, n, sub, pips, bar, tip, no
+local Wear = require(RS.Shared.race.Wear)
+local filling = false
 local Q -- 대기 소식
 local left = 0
 local inside = false
@@ -20,6 +22,7 @@ local function join()
 	Net.Ev:FireServer("join")
 end
 local function cancel()
+	if filling then return end
 	Hub.queue(nil)
 	Net.Ev:FireServer("cancel")
 end
@@ -44,6 +47,7 @@ local function note()
 	game:GetService("UserInputService").InputBegan:Connect(function(i, used) if not used and i.KeyCode == Enum.KeyCode.M then mute() end end)
 end
 Hub.mute = function() return false end
+Hub.cue = function(_: string) end
 function Hub.init()
 	g = UI.screen("Hub", 8)
 	local hold = new("Frame", { Name = "Bottom", AnchorPoint = V2(0.5, 1), Position = U2(0.5, 0, 1, -22), AutomaticSize = Enum.AutomaticSize.XY, BackgroundTransparency = 1, Parent = g })
@@ -60,38 +64,69 @@ function Hub.init()
 	local track = new("Frame", { Name = "Track", AnchorPoint = V2(0, 0.5), Position = UDim2.fromScale(0, 0.5), Size = off(320, 14), BackgroundColor3 = hex("#e4d6bd"), Parent = r2 }, { UI.pill() })
 	bar = new("Frame", { Size = UDim2.fromScale(0, 1), BackgroundColor3 = hex("#22b573"), Parent = track }, { UI.pill() })
 	note()
-	UI.button({ Parent = r2, name = "Cancel", text = "취소", w = 104, h = 40, size = 20, r = 13, depth = 5, anchor = V2(1, 0.5), pos = UDim2.fromScale(1, 0.5), click = cancel })
+	no = UI.button({ Parent = r2, name = "Cancel", text = "취소", w = 104, h = 40, size = 20, r = 13, depth = 5, anchor = V2(1, 0.5), pos = UDim2.fromScale(1, 0.5), click = cancel })
+	tip = UI.text("", 17, { TextColor3 = UI.MUTE, LayoutOrder = 4, Parent = wait })
 end
 local shown = {}
+local function pip(i, on, size, pop)
+	if shown[i] == on then return end
+	shown[i] = on
+	local old = pips:FindFirstChild("P" .. i)
+	if old then old:Destroy() end
+	local w = (440 - (size - 1) * 4) / size
+	local c = if not on then "#e4d6bd" elseif i == 1 then "#ff4b3e" else Wear.LIST[(i * 7) % #Wear.LIST + 1][1]
+	local f = new("Frame", { Name = "P" .. i, Size = off(w, math.min(34, w * 1.5)), BackgroundColor3 = hex(c), LayoutOrder = i, Parent = pips }, { new("UICorner", { CornerRadius = UDim.new(0.45, 0) }) })
+	if not on then return end
+	UI.border(f, 1.5)
+	for _, x in { 0.32, 0.68 } do new("Frame", { AnchorPoint = V2(0.5, 0.5), Size = UDim2.fromScale(0.16, 0.2), Position = UDim2.fromScale(x, 0.42), BackgroundColor3 = if c == "#2a2c3a" then UI.CREAM else UI.INK, Parent = f }, { UI.pill() }) end
+	if pop then
+		UI.tween(new("UIScale", { Scale = 0.2, Parent = f }), 0.3, { Scale = 1 }, "Back")
+		Hub.cue("join")
+	end
+end
+-- 시간이 다 되면 남은 자리가 하나씩 톡톡 차고, 다 차면 출발한다
+local function fill(q)
+	filling = true
+	no.Visible = false
+	bar.Parent.Size = off(440, 14)
+	sub.Text = if q.n < q.size and q.bots then "빈자리를 채우는 중" else "선수가 모였어요"
+	tip.Text = "곧 바다 위 대회장으로 떠나요"
+	bar.Size = UDim2.fromScale(1, 1)
+	task.spawn(function()
+		local last = if q.bots then q.size else q.n
+		for i = q.n + 1, last do
+			if Q == nil then return end
+			pip(i, true, q.size, true)
+			n.Text = `{i}/{q.size}`
+			task.wait(1.05 / math.max(1, last - q.n))
+		end
+		if Q == nil then return end
+		sub.Text = `{last}명 모였어요!`
+		n.Text, sub.TextSize = "", 34
+		Hub.cue("found")
+		UI.tween(new("UIScale", { Scale = 1.25, Parent = sub }), 0.35, { Scale = 1 }, "Back")
+	end)
+end
 function Hub.queue(q)
 	local was = Q
 	Q = q
 	goB.Visible, wait.Visible = q == nil, q ~= nil
 	if not q then
+		filling = false
 		table.clear(shown)
 		pips:ClearAllChildren()
 		UI.list("Horizontal", 4).Parent = pips
 		return
 	end
+	if filling then return end
+	for i = 1, q.size do pip(i, i <= q.n, q.size, was ~= nil) end
+	if q.found then fill(q) return end
 	left = q.left
 	n.Text = `{q.n}/{q.size}`
+	no.Visible = true
+	bar.Parent.Size, sub.TextSize = off(320, 14), 25
 	sub.Text = if q.full then "앞 대회가 끝나면 시작해요" else "선수를 모으는 중"
-	for i = 1, q.size do
-		local on = i <= q.n
-		if shown[i] == on then continue end
-		shown[i] = on
-		local old = pips:FindFirstChild("P" .. i)
-		if old then old:Destroy() end
-		local w = (440 - (q.size - 1) * 4) / q.size
-		local f = new("Frame", { Name = "P" .. i, Size = off(w, math.min(34, w * 1.5)), BackgroundColor3 = if on then UI.RED else hex("#e4d6bd"), LayoutOrder = i, Parent = pips }, { new("UICorner", { CornerRadius = UDim.new(0.45, 0) }) })
-		if on then
-			for _, x in { 0.32, 0.68 } do new("Frame", { AnchorPoint = V2(0.5, 0.5), Size = UDim2.fromScale(0.14, 0.18), Position = UDim2.fromScale(x, 0.42), BackgroundColor3 = UI.INK, Parent = f }, { UI.pill() }) end
-			if was then
-				local s = new("UIScale", { Scale = 0.2, Parent = f })
-				UI.tween(s, 0.3, { Scale = 1 }, "Back")
-			end
-		end
-	end
+	tip.Text = if q.bots then "다 안 모여도 시작해요. 빈자리는 컴퓨터 선수가 달려요" else `{Config.Match.MIN}명이 넘으면 시작해요`
 end
 function Hub.show(on)
 	Hub.on = on
@@ -99,7 +134,7 @@ function Hub.show(on)
 	if not on then Hub.queue(nil) end
 end
 function Hub.frame(dt)
-	if Q then
+	if Q and not filling then
 		left = math.max(0, left - dt)
 		bar.Size = UDim2.fromScale(math.clamp(1 - left / Config.Match.WAIT, 0, 1), 1)
 	end

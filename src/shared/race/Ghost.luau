@@ -69,6 +69,7 @@ function Ghost.play(race, r, dt)
 	while #L > 2 and L[2].t <= tt do table.remove(L, 1) end
 	local a, b = L[1], L[2]
 	local p, yaw, q
+	local far = false
 	if not b then
 		p, yaw, q = world(race, a), a.yaw, a
 	else
@@ -79,10 +80,12 @@ function Ghost.play(race, r, dt)
 		else
 			local x, y = world(race, a), world(race, b)
 			p = x + (y - x) * u
+			far = mag(y - x) > 4
 		end
 		yaw = a.yaw + wrapPi(b.yaw - a.yaw) * min(u, 1)
 		q = if u >= 0.5 then b else a
-		if mag(b.p - a.p) > 4 and a.body == b.body then -- 되돌아온 사람은 사이를 잇지 않는다
+		if a.body == b.body then far = mag(b.p - a.p) > 4 end
+		if far then -- 되돌아온 사람은 사이를 잇지 않는다
 			local z = if u < 1 then a else b
 			p, yaw, q = world(race, z), z.yaw, z
 		end

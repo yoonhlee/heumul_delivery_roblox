@@ -374,7 +374,7 @@ function Pose:tick(r, dt, o)
 	fc[1] += ((if s.blinkT < 0.13 then 1 else 0) - fc[1]) * 0.6
 	fc[2] += (sm - fc[2]) * 0.35
 	fc[3] += (gs - fc[3]) * 0.35
-	s.gy = if flat and r.groundY then r.groundY else feetY
+	s.gy = if flat and r.grounded and r.groundY and abs(r.groundY - feetY) < 0.5 then r.groundY else feetY
 	s.base = create(pos.x, 0, pos.z)
 	if fresh then
 		local p = s.prev

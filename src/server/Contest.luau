@@ -45,11 +45,13 @@ end
 
 -- ── 줄 ─────────────────────────────────
 local function running() local n = 0 for _ in list do n += 1 end return n end
+local found -- 다 모인 때. 대기표의 빈자리가 마저 차는 동안 잠깐 기다린다
+local FOUND = 1.9
 local function tell()
 	local n = #queue
 	local t = if n > 0 then math.max(0, M.WAIT - (os.clock() - queue[1].t)) else 0
 	workspace:SetAttribute("Queue", n)
-	for i, q in queue do Ev:FireClient(q.p, "queue", { n = n, size = SIZE, left = t, bots = M.BOTS, full = running() >= M.MAX }) end
+	for i, q in queue do Ev:FireClient(q.p, "queue", { n = n, size = SIZE, left = t, bots = M.BOTS, full = running() >= M.MAX, found = found ~= nil }) end
 end
 function Contest.join(p)
 	if of[p] or not Data.get(p) then return end
@@ -407,10 +409,15 @@ function Contest.start()
 		acc = 0
 		for i = #queue, 1, -1 do if not queue[i].p.Parent then table.remove(queue, i) end end
 		local n = #queue
-		if n == 0 then return end
+		if n == 0 then found = nil return end
 		local waited = os.clock() - queue[1].t
 		local ready = n >= SIZE or waited >= M.WAIT and (M.BOTS or n >= math.max(2, M.MIN))
-		if ready and running() < M.MAX then
+		if not ready or running() >= M.MAX then
+			found = nil
+		elseif not found then
+			found = os.clock()
+		elseif os.clock() - found >= FOUND then
+			found = nil
 			local who = {}
 			for _ = 1, math.min(n, SIZE) do table.insert(who, table.remove(queue, 1).p) end
 			start(who)
