@@ -86,6 +86,33 @@ local function ocean(o, r, R, top, bed)
 	slab(R[1], R[2], r[4], R[4])
 end
 Land.ocean = ocean
+-- 그 너머 수평선까지: 물밑에 깐 바다 빛깔의 판. 지형의 물은 멀리까지 내려오지 않으므로, 물이 끊기는 자리부터는 이 판이 바다가 된다
+local function horizon(id, hole, y)
+	local o = Config.ORIGIN[id]
+	local par = Ground.folder(game:GetService("ReplicatedStorage"):FindFirstChild("Backdrop"), id)
+	local N, S = 4, 512
+	local function plate(x0, x1, z0, z1)
+		if x1 - x0 < 1 or z1 - z0 < 1 then return end
+		local p = Instance.new("Part")
+		p.Name, p.Anchored, p.CanCollide, p.CanTouch, p.CanQuery, p.CastShadow = "Sea", true, false, false, false, false
+		p.Material, p.Color = Enum.Material.SmoothPlastic, Color3.fromHex("#4f86a0")
+		p.Size = Vector3.new((x1 - x0) * 4, 4, (z1 - z0) * 4)
+		p.CFrame = CFrame.new(o.x + (x0 + x1) * 2, o.y + y * 4 - 2, o.z + (z0 + z1) * 2)
+		p.Parent = par
+	end
+	for i = -N, N - 1 do
+		for k = -N, N - 1 do
+			local x0, x1, z0, z1 = i * S, (i + 1) * S, k * S, (k + 1) * S
+			local a, b, c, d = math.clamp(hole[1], x0, x1), math.clamp(hole[2], x0, x1), math.clamp(hole[3], z0, z1), math.clamp(hole[4], z0, z1)
+			if b <= a or d <= c then plate(x0, x1, z0, z1) else
+				plate(x0, x1, z0, c)
+				plate(x0, x1, d, z1)
+				plate(x0, a, c, d)
+				plate(b, x1, c, d)
+			end
+		end
+	end
+end
 
 -- 언덕 지형 높이 (길 바깥). 떨어진 것들이 닿는 바닥이자 화면 속 산비탈.
 local function terrain(x, z)
@@ -156,6 +183,8 @@ function BUILD.hill(o)
 		return M.Grass, M.Ground
 	end, 0, true)
 	ocean(o, { -132, 188, -132, 92 }, { -420, 480, -480, 92 }, 0, -7)
+	horizon("hill", { -250, 300, -470, 91 }, -1.2)
+	Ground.build("hill")
 end
 -- 광장이 있는 섬 (tools/world/lobby.mjs 의 H 와 같은 식)
 function Land.lobby()
@@ -176,6 +205,7 @@ function Land.lobby()
 		return M.Grass, M.Ground
 	end, -2)
 	ocean(Config.ORIGIN.Lobby, { -64, 64, -80, 64 }, { -480, 480, -480, 480 }, -2, -8)
+	horizon("Lobby", { -230, 230, -230, 230 }, -3.2)
 	Ground.build("Lobby")
 end
 

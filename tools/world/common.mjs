@@ -38,7 +38,7 @@ export function laundry(k, x0, y, z0, x1, z1, R) {
 export function house(k, o, R) {
   const { w, d } = o, fh = 2.7, H = o.floors * fh, wall = o.wall, base = o.base ?? 1.2, D = k.dist(new T.Vector3(o.x, 0, o.z).applyMatrix4(k.M)), near = D < 26, mid = D < 48, W = near ? 'Plaster' : 'SmoothPlastic';
   k.at(o.x, o.y, o.z, o.ry || 0, () => {
-    k.box(0, -base / 2 + 0.06, 0, w + 0.18, base + 0.12, d + 0.18, '#b8ae9e', base > 1.6 && near ? 'Cobblestone' : 'Concrete'); const parapet = !o.gable, ph = 0.5;
+    k.box(0, -base / 2 + 0.06, 0, w + 0.18, base + 0.12, d + 0.18, near ? '#b8ae9e' : '#a89b85', base > 1.6 && near ? 'Cobblestone' : 'Concrete'); const parapet = !o.gable, ph = 0.5;
     if (o.gable) {
       k.box(0, H / 2, 0, w, H, d, wall, W); const e = 0.42, rh = w * 0.24, col = o.gable, len = Math.hypot(w / 2 + e, rh), an = Math.atan2(rh, w / 2 + e);
       for (const s of [-1, 1]) k.tf([s * (w / 4 + e / 2), H + rh / 2 + 0.05, 0], [0, 0, -s * an], () => { k.box(0, 0, 0, len, 0.14, d + e * 2, col, 'SmoothPlastic'); if (near) { const n = Math.round((d + e * 2) / 0.36); for (let i = 0; i <= n; i++) k.box(0, 0.09, -d / 2 - e + 0.05 + i * (d + e * 2 - 0.1) / n, len, 0.09, 0.11, mul(col, 1.18), 'SmoothPlastic', { shadow: 0 }); } });

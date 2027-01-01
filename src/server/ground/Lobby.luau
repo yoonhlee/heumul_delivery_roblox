@@ -140,7 +140,7 @@ function M.plain()
 	end
 end
 -- 수평선의 섬: 가파른 봉우리와 초록 비탈, 모래톱
-local function isle(G, i, x, z, rad, hi, seed)
+function M.isle(G, i, x, z, rad, hi, seed, id)
 	local b = Mesh.new()
 	local A, S = 84, 46
 	local R = Random.new(seed)
@@ -159,7 +159,7 @@ local function isle(G, i, x, z, rad, hi, seed)
 		y = y * (0.42 + 0.62 * (1 - rg) ^ 2 + 0.26 * (1 - r2)) + 0.16 * fbm(px / rad * 5 + 9, pz / rad * 5 + seed, 4)
 		return hi * y * clamp((1 - rr) * 2.6, 0, 1) ^ 0.8 - 3 * clamp((rr - 0.86) / 0.14, 0, 1) - 1.6
 	end
-	local id = {}
+	local at = {}
 	for s = 0, S do
 		for a = 0, A - 1 do
 			local t = a / A * 2 * pi
@@ -171,21 +171,21 @@ local function isle(G, i, x, z, rad, hi, seed)
 			local rock = clamp((0.70 - n.y) * 5 + (f - 0.5) * 1.6, 0, 1)
 			local c = Color3.new(0.20 + 0.14 * f + 0.10 * tr, 0.36 + 0.14 * f + 0.12 * tr, 0.17 + 0.05 * f + 0.05 * tr):Lerp(Color3.new(0.60, 0.55, 0.49), rock * 0.85)
 			if y < 0.6 then c = c:Lerp(Color3.new(0.90, 0.83, 0.66), clamp((0.6 - y) * 1.2, 0, 1)) end
-			id[s * A + a] = b:v(create(x + px, y - 0.6, z + pz), n, c)
+			at[s * A + a] = b:v(create(x + px, y - 0.6, z + pz), n, c)
 		end
 	end
 	for s = 0, S - 1 do
 		for a = 0, A - 1 do
 			local a1 = (a + 1) % A
-			b:quad(id[s * A + a], id[s * A + a1], id[(s + 1) * A + a1], id[(s + 1) * A + a])
+			b:quad(at[s * A + a], at[s * A + a1], at[(s + 1) * A + a1], at[(s + 1) * A + a])
 		end
 	end
-	return G.place("Lobby", "섬" .. i, b, Enum.Material.Grass, { far = true, shadow = false })
+	return G.place(id or "Lobby", "섬" .. i, b, Enum.Material.Grass, { far = true, shadow = false })
 end
 function M.build(G)
 	if not paving(G) or not ribbons(G) then return false end
 	for i, q in { { -165, -190, 70, 30, 3 }, { -50, -310, 110, 46, 8 }, { 130, -250, 84, 34, 12 }, { 245, -100, 60, 24, 5 }, { -270, -30, 76, 28, 21 }, { 230, 150, 56, 20, 17 }, { -180, 220, 64, 24, 31 }, { 40, 330, 90, 30, 44 } } do
-		if not isle(G, i, q[1], q[2], q[3], q[4], q[5]) then return false end
+		if not M.isle(G, i, q[1], q[2], q[3], q[4], q[5]) then return false end
 	end
 	return true
 end

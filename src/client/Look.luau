@@ -41,6 +41,9 @@ function Look.set(id)
 	local sky = fx("Sky", Lighting)
 	sky.SunAngularSize, sky.MoonAngularSize, sky.StarCount = 12, 9, 0
 	put(Terrain, q.water)
+	if shown then
+		for _, p in shown:GetChildren() do if p.Name == "Sea" then p.Color = q.sea end end
+	end
 	for m, c in q.ground do Terrain:SetMaterialColor(Enum.Material[m], c) end
 end
 return Look

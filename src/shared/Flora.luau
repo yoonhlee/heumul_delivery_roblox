@@ -4,7 +4,7 @@
 -- 나무와 풀. 줄기에서 가지가 갈라지고, 잎은 한 장 한 장 진짜 면이다.
 local Mesh = require(script.Parent.Mesh)
 local create, dot, cross, norm, mag = vector.create, vector.dot, vector.cross, vector.normalize, vector.magnitude
-local sin, cos, clamp, max, min = math.sin, math.cos, math.clamp, math.max, math.min
+local sin, cos, clamp, max, min, floor = math.sin, math.cos, math.clamp, math.max, math.min, math.floor
 local F = {}
 local function rng(s)
 	local r = Random.new(s)
@@ -227,6 +227,53 @@ function F.tree(kind, seed, lod)
 	return W, L
 end
 
+-- 멀리서 보는 나무 숲: 나무 서너 그루를 한 덩어리로. 집과 집 사이를 메운다
+function F.grove(seed)
+	local R = rng(seed)
+	local L = Mesh.new()
+	local K = KIND.broad
+	local B = {}
+	local n, a0 = 3 + seed % 2, R() * 6.28
+	for i = 1, n do
+		local a, q = a0 + i / n * 6.28 + R(-0.4, 0.4), R(0.9, 1.7)
+		local x, z, h, r = cos(a) * q, sin(a) * q, R(2.3, 3.9), R(0.95, 1.35)
+		L:tube({ create(x * 0.8, -0.9, z * 0.8), create(x * 0.9, h * 0.5, z * 0.9), create(x, h, z) }, { 0.17, 0.12, 0.08 }, 4, function(_, _, p) return rgb(0.40, 0.33, 0.27) end, { cap = false })
+		table.insert(B, { create(x, h, z), create(r, r * R(0.8, 1.0), r) })
+		local b = a + R(1.4, 2.4)
+		table.insert(B, { create(x + cos(b) * r * 0.75, h - R(0.35, 0.8), z + sin(b) * r * 0.75), create(r, r * 0.8, r) * R(0.66, 0.85) })
+	end
+	for i, b in B do
+		local c, r, ph = b[1], b[2], R() * 9
+		local tone = R(0.86, 1.12)
+		local hue = R(-0.10, 0.08)
+		local function lit(p, v) -- 위는 햇빛, 아래와 덩어리 사이는 그늘
+			local q = 9
+			for j, o in B do if j ~= i then q = min(q, mag((p - o[1]) / o[2])) end end
+			return (0.52 + 0.52 * clamp(v.y * 0.6 + 0.5, 0, 1)) * (0.62 + 0.38 * clamp((q - 0.8) / 0.6, 0, 1)) * (0.80 + 0.24 * clamp(p.y / 4, 0, 1)) * tone
+		end
+		L:blob(c, r * 0.9, 1, function(m, p) return shade(K.leaf, 0.82 * lit(p, m), hue) end, function(v) return 1 + 0.15 * sin(v.x * 5 + ph) * sin(v.y * 6 + ph * 2) + 0.10 * sin(v.z * 8 + ph * 3) end)
+		local m = floor(26 * r.x)
+		for k = 1, m do
+			local y = 1 - 1.7 * ((k - 0.5) / m)
+			local a, h = k * 2.39996 + R(0, 0.5), math.sqrt(max(0, 1 - y * y))
+			local v = create(cos(a) * h, y, sin(a) * h)
+			local p = c + v * r * R(0.86, 1.02)
+			local hid = false
+			for j, o in B do if j ~= i and mag((p - o[1]) / o[2]) < 0.9 then hid = true break end end
+			if hid then continue end
+			local nn = norm(v * 0.8 + create(0, 0.35, 0))
+			local up = norm(v * 0.35 + create(R(-1, 1), R(-0.5, 0.7), R(-1, 1)))
+			local side = norm(cross(up, v + create(0.13, 0.2, 0.07)))
+			local br = R(0.9, 1.15) * lit(p, v)
+			local col = if R() < 0.4 then K.leaf2 else K.leaf
+			local s = R(0.34, 0.52)
+			local c1, c2 = shade(col, br * 0.86, hue), shade(col, br * 1.06, hue)
+			local A, D, E = L:v(p - side * s * 0.55 - up * s * 0.35, nn, c1), L:v(p + side * s * 0.55 - up * s * 0.35, nn, c1), L:v(p + up * s * 0.75 + v * 0.08, nn, c2)
+			L:tri(A, D, E) L:tri(A, E, D)
+		end
+	end
+	return L
+end
 -- 덤불
 function F.bush(seed, dry)
 	local R = rng(seed)

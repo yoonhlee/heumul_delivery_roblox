@@ -112,6 +112,19 @@ function Plants.grow(id)
 		Plants.tree(t[1], cf, t[5], R, root, isNear(t[2], t[4], 25))
 		if i % 40 == 0 then task.wait() end
 	end
+	-- 집 사이를 메우는 숲 덩어리: 땅 높이는 그 자리에서 재고, 물가와 벼랑은 비운다
+	for i, q in d.groves or {} do
+		local from = at(q[1], 60, q[2], R:NextNumber(0, 6.28))
+		local hit = workspace:Raycast(from.Position, V3(0, -80 * S, 0), ray)
+		if hit and hit.Material ~= M.Water and hit.Normal.Y > 0.72 and hit.Position.Y > o.y + 1.3 * S then
+			local v = R:NextInteger(1, 4)
+			local t = forge("grove" .. v, function() return Flora.grove(v * 3) end)
+			local cf = from + V3(0, hit.Position.Y - from.Position.Y, 0)
+			if t then put(t, cf, q[3], root, Color3.new(0.82 + R:NextNumber() * 0.18, 0.88 + R:NextNumber() * 0.12, 0.80 + R:NextNumber() * 0.2), M.SmoothPlastic)
+			else simple("broad", cf, q[3] * 0.8, R, root) end
+		end
+		if i % 30 == 0 then task.wait() end
+	end
 	for i, b in d.bushes or {} do
 		local bush = b[5] < 0.42
 		local near1 = isNear(b[1], b[3], if bush then 40 else 22)
